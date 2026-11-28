@@ -124,6 +124,8 @@ final class LibraryModel {
     var flags: [URL: PhotoFlag] = [:]
     /// 照片标题 `dc:title`，App 写入的是中文鸟名 / The photo title `dc:title`; the app writes the Chinese species name.
     var titles: [URL: String] = [:]
+    /// EXIF 拍摄日期（年月日），没有的照片不在里面 / EXIF shooting date (y/m/d); photos without one are absent.
+    var captureDates: [URL: DateComponents] = [:]
     /// 写照片文件（评分、旗标、鸟种信息）按顺序排队，同一个文件不会被同时写
     /// Writes into photo files (ratings, flags, species info) are queued so one file is never written twice at once.
     @ObservationIgnored var fileWrites: Task<Void, Never>?
@@ -139,6 +141,17 @@ final class LibraryModel {
     /// Ratings (0 = clear) and flags set but not yet written; they win over what a rescan reads from the files.
     @ObservationIgnored var pendingRatings: [URL: Int] = [:]
     @ObservationIgnored var pendingFlags: [URL: PhotoFlag?] = [:]
+    // MARK: 搜索 / Search
+
+    /// 正在生效的搜索条件，在当前侧边栏视图里筛选，切换侧边栏时保留 / The search in effect; it filters the current
+    /// sidebar view and is kept when the sidebar selection changes.
+    var photoFilter = PhotoFilter() {
+        didSet { dropHiddenSelection() }
+    }
+    /// 搜索面板是否打开 / Whether the search popover is open.
+    var isSearchPresented = false
+    @ObservationIgnored var isBuildingSpeciesSearch = false
+
     var analysis: AnalysisProgress?
     var alertMessage: String?
     var analysisTask: Task<Void, Never>?
@@ -154,7 +167,15 @@ final class LibraryModel {
         }
     }
 
+    /// 侧边栏所选的照片，再按搜索条件筛选 / The photos of the sidebar selection, filtered by the search.
     var visiblePhotos: [LibraryPhoto] {
+        let filter = photoFilter
+        let photos = sidebarPhotos
+        return filter.isEmpty ? photos : photos.filter { filter.matches(facts(for: $0)) }
+    }
+
+    /// 侧边栏所选的照片，不看搜索条件 / The photos of the sidebar selection, ignoring the search.
+    var sidebarPhotos: [LibraryPhoto] {
         guard let snapshot else { return [] }
         switch sidebarSelection {
         case .all, nil: return snapshot.photos

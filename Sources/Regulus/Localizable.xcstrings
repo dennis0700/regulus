@@ -257,6 +257,16 @@
         }
       }
     },
+    "IUCN 等级" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IUCN Category"
+          }
+        }
+      }
+    },
     "IUCN 红色名录等级" : {
       "localizations" : {
         "en" : {
@@ -452,6 +462,16 @@
         }
       }
     },
+    "上个月" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Month"
+          }
+        }
+      }
+    },
     "下一个视频" : {
       "localizations" : {
         "en" : {
@@ -488,6 +508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next (→)"
+          }
+        }
+      }
+    },
+    "下个月" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Month"
           }
         }
       }
@@ -542,12 +572,32 @@
         }
       }
     },
+    "中文名、拼音或首字母、英文名" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese name, pinyin or initials, English name"
+          }
+        }
+      }
+    },
     "中文名、拼音或首字母（如 xte）、英文名" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chinese name, pinyin or initials (e.g. xte), English name"
+          }
+        }
+      }
+    },
+    "中文或拼音，如 lk（鹭科）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese or pinyin, e.g. lk (鹭科)"
           }
         }
       }
@@ -730,6 +780,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cut"
+          }
+        }
+      }
+    },
+    "去掉 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
           }
         }
       }
@@ -970,6 +1030,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create in “%@”"
+          }
+        }
+      }
+    },
+    "在「%@」里没有找到。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing found in “%@”."
           }
         }
       }
@@ -1252,6 +1322,16 @@
         }
       }
     },
+    "属" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genus"
+          }
+        }
+      }
+    },
     "已从存储卡删除 %lld 个原文件" : {
       "localizations" : {
         "en" : {
@@ -1400,6 +1480,16 @@
         }
       }
     },
+    "当前视图里没有已识别鸟种的照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No identified photos in this view"
+          }
+        }
+      }
+    },
     "当前：%@" : {
       "localizations" : {
         "en" : {
@@ -1530,6 +1620,16 @@
         }
       }
     },
+    "拍摄日期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date Taken"
+          }
+        }
+      }
+    },
     "拷贝" : {
       "localizations" : {
         "en" : {
@@ -1550,6 +1650,16 @@
         }
       }
     },
+    "按鸟名、科属、拍摄日期等搜索（⌘F）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by species, family, date taken and more (⌘F)"
+          }
+        }
+      }
+    },
     "排除" : {
       "localizations" : {
         "en" : {
@@ -1566,6 +1676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notice"
+          }
+        }
+      }
+    },
+    "搜索" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
           }
         }
       }
@@ -2396,6 +2516,16 @@
         }
       }
     },
+    "没有找到" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing Found"
+          }
+        }
+      }
+    },
     "没有找到照片。" : {
       "localizations" : {
         "en" : {
@@ -2412,6 +2542,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Photos"
+          }
+        }
+      }
+    },
+    "没有符合条件的照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Matching Photos"
           }
         }
       }
@@ -2436,12 +2576,42 @@
         }
       }
     },
+    "添加这段日期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add These Dates"
+          }
+        }
+      }
+    },
     "清除" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear"
+          }
+        }
+      }
+    },
+    "清除全部" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All"
+          }
+        }
+      }
+    },
+    "清除搜索" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Search"
           }
         }
       }
@@ -2480,6 +2650,16 @@
         }
       }
     },
+    "点开始日，再点结束日；带点的日子有照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click a start day, then an end day; dotted days have photos"
+          }
+        }
+      }
+    },
     "照片" : {
       "localizations" : {
         "en" : {
@@ -2496,6 +2676,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Library"
+          }
+        }
+      }
+    },
+    "目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order"
+          }
+        }
+      }
+    },
+    "目科属" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taxonomy"
           }
         }
       }
@@ -2536,6 +2736,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eye & beak keypoints"
+          }
+        }
+      }
+    },
+    "科" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
           }
         }
       }
@@ -2590,12 +2800,52 @@
         }
       }
     },
+    "类别" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
+          }
+        }
+      }
+    },
     "粘贴" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste"
+          }
+        }
+      }
+    },
+    "级别" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank"
+          }
+        }
+      }
+    },
+    "结束" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        }
+      }
+    },
+    "编辑…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
           }
         }
       }
@@ -2658,6 +2908,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rare"
+          }
+        }
+      }
+    },
+    "罕见度" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rarity"
           }
         }
       }
@@ -2796,6 +3056,16 @@
         }
       }
     },
+    "还没有选择条件，点「搜索」显示全部照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conditions chosen; Search shows all photos"
+          }
+        }
+      }
+    },
     "这个文件夹就是照片库。照片和视频会按「类型 / 年月日」整理（如 Raw/20261025、Video/20261025），原文件不会被修改；只有勾选「导入后删除」时才会删除。" : {
       "localizations" : {
         "en" : {
@@ -2928,12 +3198,32 @@
         }
       }
     },
+    "鸟名" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Species"
+          }
+        }
+      }
+    },
     "鸟的检测与分割" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bird detection & segmentation"
+          }
+        }
+      }
+    },
+    "鸟种" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Species"
           }
         }
       }

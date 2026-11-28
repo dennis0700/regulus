@@ -1,18 +1,21 @@
 import Foundation
 import ImageIO
 
-/// 照片文件里的星级、旗标和标题 / The stars, flag and title stored in a photo file.
+/// 照片文件里的星级、旗标、标题和拍摄日期 / The stars, flag, title and shooting date stored in a photo file.
 public struct PhotoTags: Sendable, Equatable {
     /// 1–5 星，未评分为 nil / 1–5 stars; nil when unrated.
     public var rating: Int?
     public var flag: PhotoFlag?
     /// `dc:title`（App 写入的是中文鸟名）/ `dc:title` (the app writes the Chinese species name).
     public var title: String?
+    /// EXIF `DateTimeOriginal` 的年月日 / Y/M/D of EXIF `DateTimeOriginal`.
+    public var captureDate: DateComponents?
 
-    public init(rating: Int? = nil, flag: PhotoFlag? = nil, title: String? = nil) {
+    public init(rating: Int? = nil, flag: PhotoFlag? = nil, title: String? = nil, captureDate: DateComponents? = nil) {
         self.rating = rating
         self.flag = flag
         self.title = title
+        self.captureDate = captureDate
     }
 }
 
@@ -49,8 +52,8 @@ public enum RatingFile {
         tags(url).rating
     }
 
-    /// 读取一张照片的星级、旗标和标题；文件打不开时全为 nil / Read a photo's stars, flag and title; all nil when
-    /// the file cannot be opened.
+    /// 读取一张照片的星级、旗标、标题和拍摄日期；文件打不开时全为 nil / Read a photo's stars, flag, title and
+    /// shooting date; all nil when the file cannot be opened.
     ///
     /// # Examples
     /// ```
@@ -65,13 +68,18 @@ public enum RatingFile {
         let label = CGImageMetadataCopyTagWithPath(metadata, nil, "xmp:Label" as CFString)
             .flatMap(CGImageMetadataTagCopyValue) as? String
         let flag: PhotoFlag? = stars == -1 ? .rejected : label == PhotoFlag.pickedLabel ? .picked : nil
+        // ImageIO 把 EXIF 日期转成 XMP 写法 2026-10-24T08:01:02 / ImageIO gives the EXIF date in XMP form
+        let date = CGImageMetadataCopyTagMatchingImageProperty(metadata, kCGImagePropertyExifDictionary,
+                                                               kCGImagePropertyExifDateTimeOriginal)
+            .flatMap(CGImageMetadataTagCopyValue) as? String
         return PhotoTags(rating: stars.flatMap { range.contains($0) ? $0 : nil }, flag: flag,
-                         title: XMPPacket.altText(metadata, "dc:title"))
+                         title: XMPPacket.altText(metadata, "dc:title"),
+                         captureDate: date.flatMap { MediaScanner.parseExifDate($0) })
     }
 
-    /// 并行读取多张照片（每张约 3ms，单线程读几千张会很慢）；结果只含有星级、旗标或标题的照片
+    /// 并行读取多张照片（每张约 3ms，单线程读几千张会很慢）；结果只含有星级、旗标、标题或拍摄日期的照片
     /// Read many photos in parallel (about 3 ms each, too slow for thousands on one thread); only photos with stars,
-    /// a flag or a title are in the result.
+    /// a flag, a title or a shooting date are in the result.
     ///
     /// # Examples
     /// ```

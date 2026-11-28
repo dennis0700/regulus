@@ -64,6 +64,7 @@ private func writeJPEG(to url: URL, exifDate: String?) throws {
 
 @Test func parsesExifDateAndRejectsUnsetClock() {
     #expect(MediaScanner.parseExifDate("2026:10:24 07:30:01") == DateComponents(year: 2026, month: 10, day: 24))
+    #expect(MediaScanner.parseExifDate("2026-10-24T07:30:01") == DateComponents(year: 2026, month: 10, day: 24))
     #expect(MediaScanner.parseExifDate("0000:00:00 00:00:00") == nil)
     #expect(MediaScanner.parseExifDate("2026:13:01 00:00:00") == nil)
     #expect(MediaScanner.parseExifDate("not a date") == nil)

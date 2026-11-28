@@ -4,8 +4,9 @@ import RegulusCore
 /// 读取照片库、监听外部改动
 /// Loading the library and watching for outside changes.
 extension LibraryModel {
-    /// 重新扫描照片库并读取照片文件里的星级、旗标和标题。root 为 nil 表示还没设置
-    /// Rescan the library and read the stars, flags and titles from the files. A nil root means it is not set yet.
+    /// 重新扫描照片库并读取照片文件里的星级、旗标、标题和拍摄日期。root 为 nil 表示还没设置
+    /// Rescan the library and read the stars, flags, titles and shooting dates from the files. A nil root means it is
+    /// not set yet.
     func load(root: URL?) {
         generation += 1
         let current = generation
@@ -17,6 +18,7 @@ extension LibraryModel {
             flags = [:]
             userRatings = [:]
             titles = [:]
+            captureDates = [:]
             isLoading = false
             return
         }
@@ -38,10 +40,12 @@ extension LibraryModel {
                 let tags = await Task.detached(priority: .userInitiated) { RatingFile.readAll(urls) }.value
                 guard current == generation else { return }
                 var ratings: [URL: Int] = [:], flagged: [URL: PhotoFlag] = [:], named: [URL: String] = [:]
+                var dates: [URL: DateComponents] = [:]
                 for (url, tag) in tags {
                     ratings[url] = tag.rating
                     flagged[url] = tag.flag
                     named[url] = tag.title
+                    dates[url] = tag.captureDate
                 }
                 // 还在排队写入的评分和旗标以设置的值为准，否则会一张张跳回旧值；评分会覆盖排除，排除会清掉星级
                 // ratings and flags still queued for writing keep the value set, otherwise they flip back photo by
@@ -57,6 +61,7 @@ extension LibraryModel {
                 userRatings = ratings
                 flags = flagged
                 titles = named
+                captureDates = dates
             } catch {
                 guard current == generation else { return }
                 snapshot = nil

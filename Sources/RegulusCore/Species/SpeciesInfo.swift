@@ -18,7 +18,12 @@ public struct SpeciesInfo: Codable, Sendable, Equatable {
 
     /// IUCN 等级的中文名，未知代码原样返回 / Chinese name of the IUCN category; unknown codes are returned as-is.
     public var iucnTitle: String? {
-        iucn.map { Self.iucnTitles[$0] ?? $0 }
+        iucn.map(Self.iucnTitle)
+    }
+
+    /// 某个 IUCN 等级代码的中文名，未知代码原样返回 / Chinese name of an IUCN category code; unknown codes as-is.
+    public static func iucnTitle(_ code: String) -> String {
+        iucnTitles[code] ?? code
     }
 
     /// 罕见度档位（同 SuperPicky）：<8 常见、<25 能见、<50 少见、<75 罕见，其余传奇
@@ -31,8 +36,11 @@ public struct SpeciesInfo: Codable, Sendable, Equatable {
 
     static let iucnTitles = ["LC": "无危", "NT": "近危", "VU": "易危", "EN": "濒危", "CR": "极危",
                              "EW": "野外灭绝", "EX": "灭绝", "DD": "数据缺乏", "NE": "未评估"]
+    /// IUCN 等级代码，从灭绝到未评估 / IUCN category codes, from extinct to not evaluated.
+    public static let iucnCodes = ["EX", "EW", "CR", "EN", "VU", "NT", "LC", "DD", "NE"]
     static let rarityCuts = [8.0, 25.0, 50.0, 75.0]
-    static let rarityTiers = ["常见", "能见", "少见", "罕见", "传奇"]
+    /// 罕见度档位，从常见到传奇 / Rarity tiers, from common to legendary.
+    public static let rarityTiers = ["常见", "能见", "少见", "罕见", "传奇"]
 
     public init(zh: String, en: String, sci: String, inChina: Bool, order: String, family: String, genus: String,
                 iucn: String?, rarity: Double?) {

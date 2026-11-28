@@ -16,6 +16,10 @@ struct MainView: View {
             detail
                 .navigationTitle(library.previewPhoto?.name ?? library.title)
                 .navigationSubtitle("\(library.visiblePhotos.count) 张照片")
+                // 正在筛选时网格上方显示条件 / the conditions in effect, above the grid
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if library.isSearching, importModel.destination != nil { SearchFilterBar(library: library) }
+                }
                 .toolbar {
                     if #available(macOS 26, *) {
                         // macOS 26 会给工具栏项加一个圆角玻璃背景，这里不要 / macOS 26 wraps toolbar items in a glass capsule; hide it
@@ -45,6 +49,7 @@ struct MainView: View {
                     if #available(macOS 26, *) {
                         ToolbarSpacer(.fixed, placement: .primaryAction)
                     }
+                    ToolbarItem(placement: .primaryAction) { SearchButton(library: library) }
                 }
         }
         .frame(minWidth: 900, minHeight: 560)
@@ -110,6 +115,14 @@ struct MainView: View {
                     Divider()
                     Filmstrip(library: library, current: photo.url)
                 }
+            }
+        } else if library.visiblePhotos.isEmpty && library.isSearching {
+            ContentUnavailableView {
+                Label("没有符合条件的照片", systemImage: "magnifyingglass")
+            } description: {
+                Text("在「\(library.title)」里没有找到。")
+            } actions: {
+                Button("清除搜索") { library.clearSearch() }
             }
         } else if library.visiblePhotos.isEmpty {
             ContentUnavailableView("没有照片", systemImage: "photo",

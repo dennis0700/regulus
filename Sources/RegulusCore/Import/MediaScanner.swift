@@ -156,10 +156,11 @@ public enum MediaScanner {
         return parseExifDate(text)
     }
 
-    /// 解析 "yyyy:MM:dd HH:mm:ss" 的日期部分；年份不在 1990–2100 或月日越界时返回 nil
-    /// Parse the date part of "yyyy:MM:dd HH:mm:ss"; nil if the year is outside 1990–2100 or month/day is out of range.
+    /// 解析 "yyyy:MM:dd HH:mm:ss"（EXIF）或 "yyyy-MM-ddTHH:mm:ss"（XMP）的日期部分；年份不在 1990–2100 或月日越界时返回 nil
+    /// Parse the date part of "yyyy:MM:dd HH:mm:ss" (EXIF) or "yyyy-MM-ddTHH:mm:ss" (XMP); nil if the year is outside
+    /// 1990–2100 or month/day is out of range.
     static func parseExifDate(_ text: String) -> DateComponents? {
-        let parts = text.prefix(10).split(separator: ":").compactMap { Int($0) }
+        let parts = text.prefix(10).split { $0 == ":" || $0 == "-" }.compactMap { Int($0) }
         guard parts.count == 3, (1990...2100).contains(parts[0]),
               (1...12).contains(parts[1]), (1...31).contains(parts[2])
         else { return nil }

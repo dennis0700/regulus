@@ -172,6 +172,19 @@ func flagsLiveInLabelAndRating(type: UTType) throws {
     #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == [photo.lastPathComponent])
 }
 
+/// 拍摄日期取自 EXIF DateTimeOriginal，写入评分后不变 / The shooting date comes from EXIF DateTimeOriginal and
+/// survives a rating write.
+@Test func tagsReadTheExifShootingDate() throws {
+    let dir = try makeTempDir()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let photo = dir.appendingPathComponent("IMG_0001.jpg")
+    try writeImage(photo, properties: [kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: "2026:10:24 08:01:02"]])
+    let date = DateComponents(year: 2026, month: 10, day: 24)
+    #expect(RatingFile.readAll([photo]) == [photo: PhotoTags(captureDate: date)])
+    try RatingFile.write(4, to: photo)
+    #expect(RatingFile.tags(photo) == PhotoTags(rating: 4, captureDate: date))
+}
+
 /// 真实 RAW：旗标和排除读回一致，图像特征不变 / Real RAWs: picked and rejected read back, image traits unchanged.
 @Test(.enabled(if: hasSamples))
 func sampleRawsAcceptFlagsInPlace() throws {

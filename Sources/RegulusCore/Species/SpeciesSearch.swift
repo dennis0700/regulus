@@ -87,6 +87,23 @@ public struct SpeciesSearch: Sendable {
         return entry.latin.contains(where: { $0.contains(text) }) ? 3 : nil
     }
 
+    /// 拼音（全拼、首字母或混合）是否与名字从某个字开始的一段相符，如 "lk" 与「鹭科」；查询不全是字母时为 false。
+    /// 每次现算读音，只适合少量名字（如照片库里出现的目科属）
+    /// Whether pinyin (full, initials or mixed) matches the name from some character on, e.g. "lk" and 鹭科; false
+    /// when the query is not all letters. Readings are computed each call, so use it only for a few names (such as
+    /// the orders, families and genera in the library).
+    ///
+    /// # Examples
+    /// ```
+    /// SpeciesSearch.pinyinMatches("luke", name: "鹭科")   // true
+    /// ```
+    public static func pinyinMatches(_ query: String, name: String) -> Bool {
+        let letters = Array(query.lowercased().filter { !$0.isWhitespace })
+        guard !letters.isEmpty, letters.allSatisfy({ $0.isASCII && $0.isLetter }) else { return false }
+        let syllables = name.map(readings)
+        return syllables.indices.contains { matches(letters[...], syllables[$0...]) }
+    }
+
     /// 字母依次被各字读音的非空前缀用完（各字可只取首字母或多取几个）/ The letters are consumed in order by non-empty
     /// prefixes of each character's readings (an initial or more per character).
     static func matches(_ letters: ArraySlice<Character>, _ syllables: ArraySlice<[String]>) -> Bool {
