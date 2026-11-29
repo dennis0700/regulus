@@ -20,6 +20,18 @@ struct Sidebar: View {
     }
 
     var body: some View {
+        // 底部空白处显示所看照片的鸟种名录信息；放在列表下面而不是 safeAreaInset，免得列表滚到它后面透出来
+        // The checklist info of the photo being looked at sits below the list (not in a safe-area inset,
+        // where the translucent panel let scrolled rows show through).
+        VStack(spacing: 0) {
+            folderList
+            if let photo = library.inspectedPhoto, let info = library.speciesInfo(for: photo) {
+                SpeciesPanel(info: info)
+            }
+        }
+    }
+
+    private var folderList: some View {
         List(selection: $library.sidebarSelection) {
             Section("照片库") {
                 Label("所有照片", systemImage: "photo.on.rectangle")
@@ -82,12 +94,6 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
-        // 底部空白处显示所看照片的鸟种名录信息 / the checklist info of the photo being looked at, in the empty space below
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let photo = library.inspectedPhoto, let info = library.speciesInfo(for: photo) {
-                SpeciesPanel(info: info)
-            }
-        }
         .fileImporter(isPresented: $addingFolders, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result { library.addFolders(urls) }
         }
