@@ -27,9 +27,18 @@ jobs:
             echo "tag $GITHUB_REF_NAME does not match MARKETING_VERSION $version in project.yml" >&2
             exit 1
           fi
+      # 更新说明取 CHANGELOG.md 里这个版本的一节，App 的更新面板显示的就是它；没有这一节时用自动生成的
+      # The notes are this version's section of CHANGELOG.md, shown in the app's update sheet; without one, generate them
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" .build/release-app/Regulus.zip \
-            --title "Regulus ${GITHUB_REF_NAME#v}" --generate-notes
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '/^## /{p=index($0, "## " v " ")==1; next} p' CHANGELOG.md > notes.md
+          if [ -s notes.md ]; then
+            gh release create "$GITHUB_REF_NAME" .build/release-app/Regulus.zip \
+              --title "Regulus $version" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" .build/release-app/Regulus.zip \
+              --title "Regulus $version" --generate-notes
+          fi

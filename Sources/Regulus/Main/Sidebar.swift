@@ -25,7 +25,7 @@ struct Sidebar: View {
         // where the translucent panel let scrolled rows show through).
         VStack(spacing: 0) {
             folderList
-            if let photo = library.inspectedPhoto, let info = library.speciesInfo(for: photo) {
+            if library.birdingEnabled, let photo = library.inspectedPhoto, let info = library.speciesInfo(for: photo) {
                 SpeciesPanel(info: info)
             }
         }

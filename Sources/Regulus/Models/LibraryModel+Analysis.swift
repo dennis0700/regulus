@@ -8,10 +8,12 @@ extension LibraryModel {
         speciesTable?[id]
     }
 
-    /// 照片标题里的鸟种（标题是名录里的中文鸟名才算）/ The species in the photo's title (only when the title is a
-    /// Chinese name from the checklist).
+    /// 照片标题里的鸟种（标题是名录里的中文鸟名才算）；观鸟功能关闭时为 nil，界面上不显示鸟种
+    /// The species in the photo's title (only when the title is a Chinese name from the checklist); nil with the
+    /// birding features off, so no species shows in the UI.
     func speciesInfo(for photo: LibraryPhoto) -> SpeciesInfo? {
-        titles[photo.url].flatMap { speciesTable?.info(named: $0) }
+        guard birdingEnabled else { return nil }
+        return titles[photo.url].flatMap { speciesTable?.info(named: $0) }
     }
 
     /// 对所选（或当前显示的全部）照片评分、识别鸟种或两者都做，每张分析完就把结果写进照片文件（见 `writeAnalysis`）。
@@ -22,7 +24,7 @@ extension LibraryModel {
     /// region 是识别用的拍摄地区，默认取「设置 › 识别」里的 / region is the shooting region for identification,
     /// by default the one in Settings › Identification.
     func analyzeTargets(_ tasks: AnalysisTasks, region: ShootingRegion = .saved) {
-        guard !isAnalyzing else { return }
+        guard !isAnalyzing, birdingEnabled else { return }
         let targets = analysisTargets
         guard !targets.isEmpty else { return }
         let missing = analyzer.missingFiles

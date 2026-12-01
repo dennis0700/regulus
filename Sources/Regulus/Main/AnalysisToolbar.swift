@@ -38,6 +38,24 @@ struct AnalysisButton: View {
     }
 }
 
+/// 工具栏正中的「照片 / 观鸟」切换：照片模式只导入和浏览，观鸟模式多出 AI 评分、识别鸟种和鸟种信息
+/// The Photos / Birding switch in the toolbar centre: Photos only imports and browses; Birding adds AI rating,
+/// species ID and species info.
+struct ModePicker: View {
+    let library: LibraryModel
+
+    var body: some View {
+        Picker("模式", selection: Binding(get: { library.birdingEnabled }, set: { library.setBirding($0) })) {
+            Text(String(localized: "modePhotos", defaultValue: "照片", comment: "「照片 / 观鸟」切换里的照片模式 / The Photos side of the mode switch")).tag(false)
+            Text("观鸟").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .help("照片：导入、浏览和整理照片。观鸟：再加上 AI 评分、识别鸟种和鸟种信息（⌥⌘B）")
+    }
+}
+
 /// 系统分享菜单。AirDrop 由 macOS 的分享服务提供，因此会随系统可用状态显示。
 /// The system sharing menu. AirDrop is supplied by macOS and appears when it is available.
 struct PhotoShareLink: View {

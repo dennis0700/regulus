@@ -28,19 +28,24 @@ struct RegulusApp: App {
                 Button("重新载入照片库") { library.load(root: importModel.destination) }
                     .keyboardShortcut("r")
                     .disabled(importModel.destination == nil)
+                Toggle("观鸟功能", isOn: Binding(get: { library.birdingEnabled }, set: { library.setBirding($0) }))
+                    .keyboardShortcut("b", modifiers: [.command, .option])
+                    .disabled(library.isAnalyzing)
             }
             CommandMenu("照片") {
                 // 先「评分」筛掉废片，再「识别」剩下的；照片不多时直接「评分+识别」
                 // Rate first to weed out rejects, then identify the rest; with few photos, do both at once
-                ForEach([AnalysisTasks.rate, .identify, .all], id: \.self) { tasks in
-                    Button(library.selection.isEmpty ? "\(tasks.title)（全部）" : "\(tasks.title)（所选）") { library.analyzeTargets(tasks) }
-                        .keyboardShortcut(Self.analysisShortcut(tasks), modifiers: [.command, .shift])
-                        .disabled(library.isAnalyzing || library.analysisTargets.isEmpty)
+                if library.birdingEnabled {
+                    ForEach([AnalysisTasks.rate, .identify, .all], id: \.self) { tasks in
+                        Button(library.selection.isEmpty ? "\(tasks.title)（全部）" : "\(tasks.title)（所选）") { library.analyzeTargets(tasks) }
+                            .keyboardShortcut(Self.analysisShortcut(tasks), modifiers: [.command, .shift])
+                            .disabled(library.isAnalyzing || library.analysisTargets.isEmpty)
+                    }
+                    Button("停止分析") { library.cancelAnalysis() }
+                        .keyboardShortcut(".")
+                        .disabled(!library.isAnalyzing)
+                    Divider()
                 }
-                Button("停止分析") { library.cancelAnalysis() }
-                    .keyboardShortcut(".")
-                    .disabled(!library.isAnalyzing)
-                Divider()
                 // 与 Lightroom / Photomator 一致：数字键 1–5 评分，0 清除 / As in Lightroom / Photomator: 1–5 rate, 0 clears
                 Button("清除评分") { library.setUserRating(nil) }
                     .keyboardShortcut("0", modifiers: [])

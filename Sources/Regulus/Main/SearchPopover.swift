@@ -13,7 +13,7 @@ struct SearchButton: View {
         }
         // 正在筛选时图标着色，提醒当前不是全部照片 / tinted while a search is in effect
         .foregroundStyle(library.isSearching ? Color.accentColor : .primary)
-        .help("按鸟名、科属、拍摄日期等搜索（⌘F）")
+        .help(library.birdingEnabled ? "按鸟名、科属、拍摄日期等搜索（⌘F）" : "按拍摄日期搜索（⌘F）")
         .keyboardShortcut("f", modifiers: .command)
         .popover(isPresented: $library.isSearchPresented, arrowEdge: .bottom) {
             SearchPopover(library: library)
@@ -26,7 +26,7 @@ struct SearchButton: View {
 /// AND-ed, the same kind OR-ed.
 private struct SearchPopover: View {
     let library: LibraryModel
-    @State private var mode = LibraryModel.SearchMode.species
+    @State private var mode: LibraryModel.SearchMode
     @State private var rank = TaxonRank.family
     @State private var query = ""
     /// 面板里已选、还没生效的条件 / Conditions chosen in the popover, not applied yet.
@@ -35,13 +35,22 @@ private struct SearchPopover: View {
     @State private var start: Int?
     @State private var end: Int?
 
+    /// 照片模式下直接打开日期 / Photos mode opens straight on dates.
+    init(library: LibraryModel) {
+        self.library = library
+        _mode = State(initialValue: library.birdingEnabled ? .species : .date)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("类别", selection: $mode) {
-                ForEach(LibraryModel.SearchMode.allCases, id: \.self) { Text($0.title).tag($0) }
+            // 照片模式下只有日期一类，不显示类别切换 / Photos mode only has dates, so no kind picker
+            if library.birdingEnabled {
+                Picker("类别", selection: $mode) {
+                    ForEach(LibraryModel.SearchMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             content
                 .frame(height: 300)
             Divider()

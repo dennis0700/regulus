@@ -152,6 +152,29 @@ final class LibraryModel {
     var isSearchPresented = false
     @ObservationIgnored var isBuildingSpeciesSearch = false
 
+    // MARK: 观鸟功能 / Birding
+
+    private static let birdingKey = "birdingEnabled"
+    /// 观鸟功能（AI 评分、识别鸟种和鸟种信息）是否显示；只影响界面，照片里的数据不动。没存过时，已设置照片库的老用户
+    /// 默认打开，新用户默认关闭
+    /// Whether the birding features (AI rating, species ID and species info) are shown; UI only, photo data is left
+    /// alone. When never saved, existing users (with a library set) default to on and new users to off.
+    var birdingEnabled: Bool = LibraryModel.savedBirding() {
+        didSet { UserDefaults.standard.set(birdingEnabled, forKey: Self.birdingKey) }
+    }
+    /// 切到观鸟时模型还没装齐，提示去下载 / Switched to birding with models missing; prompt to download them.
+    var isModelPromptPresented = false
+
+    /// 第一次运行时按是否已设置照片库定下默认值并存起来，之后设置照片库也不会再变
+    /// On first run, pick the default from whether a library is set and save it, so setting a library later does
+    /// not change it.
+    private static func savedBirding() -> Bool {
+        if let saved = UserDefaults.standard.object(forKey: birdingKey) as? Bool { return saved }
+        let enabled = UserDefaults.standard.string(forKey: "importDestination") != nil
+        UserDefaults.standard.set(enabled, forKey: birdingKey)
+        return enabled
+    }
+
     var analysis: AnalysisProgress?
     var alertMessage: String?
     var analysisTask: Task<Void, Never>?

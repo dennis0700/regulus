@@ -86,7 +86,8 @@ struct PhotoGrid: View {
                           isSelected: library.selection.contains(photo.url),
                           userStars: library.userRating(for: photo),
                           flag: library.flag(for: photo),
-                          speciesName: library.speciesInfo(for: photo)?.zh)
+                          speciesName: library.speciesInfo(for: photo)?.zh,
+                          showsSpecies: library.birdingEnabled)
                     .id(photo.url)
                     .onTapGesture {
                         isFocused = true

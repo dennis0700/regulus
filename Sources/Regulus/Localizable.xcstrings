@@ -247,6 +247,16 @@
         }
       }
     },
+    "AI 评分和识别鸟种要用到模型，可以在「设置 › 模型」中下载。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI rating and species ID use models, which you can download in Settings › Models."
+          }
+        }
+      }
+    },
     "GBIF 全球罕见度（0–100，越高越少见）" : {
       "localizations" : {
         "en" : {
@@ -330,6 +340,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "排除"
+          }
+        }
+      }
+    },
+    "modePhotos" : {
+      "comment" : "「照片 / 观鸟」切换里的照片模式 / The Photos side of the mode switch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片"
           }
         }
       }
@@ -628,6 +655,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "以后再说" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
           }
         }
       }
@@ -1530,6 +1567,16 @@
         }
       }
     },
+    "打开设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "找到 %lld 个文件，共 %@。" : {
       "localizations" : {
         "en" : {
@@ -1646,6 +1693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press 1–5 to rate the selected photos (written to the files), 0 to clear the rating"
+          }
+        }
+      }
+    },
+    "按拍摄日期搜索（⌘F）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by date taken (⌘F)"
           }
         }
       }
@@ -2400,6 +2457,16 @@
         }
       }
     },
+    "模式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
     "正在下载 Regulus %@…" : {
       "localizations" : {
         "en" : {
@@ -2680,6 +2747,16 @@
         }
       }
     },
+    "照片：导入、浏览和整理照片。观鸟：再加上 AI 评分、识别鸟种和鸟种信息（⌥⌘B）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos: import, browse and organise photos. Birding: adds AI rating, species ID and species info (⌥⌘B)"
+          }
+        }
+      }
+    },
     "目" : {
       "localizations" : {
         "en" : {
@@ -2940,6 +3017,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uncommon"
+          }
+        }
+      }
+    },
+    "观鸟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birding"
+          }
+        }
+      }
+    },
+    "观鸟功能" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birding Features"
+          }
+        }
+      }
+    },
+    "观鸟功能需要下载模型" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birding features need models"
           }
         }
       }

@@ -10,6 +10,8 @@ struct PhotoCell: View {
     let userStars: Int?
     let flag: PhotoFlag?
     let speciesName: String?
+    /// 观鸟模式才有鸟种行 / The species line exists only in Birding mode.
+    let showsSpecies: Bool
     @State private var thumbnail: Thumbnail?
 
     private var imageHeight: Double {
@@ -63,10 +65,13 @@ struct PhotoCell: View {
             Text(thumbnail.map { "\($0.pixelWidth) × \($0.pixelHeight)" } ?? " ")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            // 鸟种行总是占位，有没有鸟名的格子一样高 / the species line always takes room so all cells match in height
-            Text(speciesName ?? " ")
-                .font(.caption)
-                .lineLimit(1)
+            // 鸟种行总是占位，有没有鸟名的格子一样高；照片模式下不要这一行
+            // the species line always takes room so all cells match in height; dropped in Photos mode
+            if showsSpecies {
+                Text(speciesName ?? " ")
+                    .font(.caption)
+                    .lineLimit(1)
+            }
         }
         .frame(width: side)
         .contentShape(Rectangle())

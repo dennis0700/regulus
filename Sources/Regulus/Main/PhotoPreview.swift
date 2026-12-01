@@ -60,11 +60,14 @@ struct PhotoPreview: View {
             .modifier(ModifierScrollZoom { step in
                 setScale(step > 0 ? scale * Self.zoomStep : scale / Self.zoomStep)
             })
-            // 鸟种行总是占位，加旗标、评分或识别出鸟种都不会让图片区域变大小
-            // the species line always takes room, so flags, stars or a species never resize the image area
-            Text(speciesName ?? " ")
-                .font(.caption)
-                .lineLimit(1)
+            // 鸟种行总是占位，加旗标、评分或识别出鸟种都不会让图片区域变大小；照片模式下不要这一行，图片更大
+            // the species line always takes room, so flags, stars or a species never resize the image area; dropped
+            // in Photos mode for a larger image
+            if library.birdingEnabled {
+                Text(speciesName ?? " ")
+                    .font(.caption)
+                    .lineLimit(1)
+            }
         }
         .padding(24)
         .toolbar { ToolbarItemGroup(placement: .principal) { controls } }

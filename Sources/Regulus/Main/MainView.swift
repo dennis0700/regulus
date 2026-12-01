@@ -7,6 +7,8 @@ struct MainView: View {
     let importModel: ImportModel
     @Bindable var updates: UpdateModel
     @AppStorage("thumbnailSize") private var thumbnailSize = 220.0
+    @AppStorage(SettingsView.tabKey) private var settingsTab = SettingsView.Tab.general.rawValue
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         NavigationSplitView {
@@ -28,19 +30,25 @@ struct MainView: View {
                     } else {
                         ToolbarItem(placement: .navigation) { navigationItem }
                     }
-                    // 分析时进度条放在正中间 / the progress bar sits in the middle while analysing
+                    // 正中：分析时是进度条；不在预览时是「照片 / 观鸟」切换（预览时正中放的是预览控制）
+                    // Centre: the progress bar while analysing; otherwise the Photos / Birding switch, except in the
+                    // preview, whose controls sit there
                     if let progress = library.analysis {
                         ToolbarItem(placement: .principal) {
                             AnalysisProgressBar(progress: progress) { library.cancelAnalysis() }
                         }
+                    } else if library.previewPhoto == nil {
+                        ToolbarItem(placement: .principal) { ModePicker(library: library) }
                     }
                     ToolbarItem(placement: .primaryAction) {
                         // 放进一个项里统一加左右留白，免得图标贴着工具栏的胶囊边缘
                         // One item with side padding, so the icons don't touch the toolbar capsule's edges
                         HStack(spacing: 6) {
-                            AnalysisButton(library: library, tasks: .rate, systemImage: "star")
-                            AnalysisButton(library: library, tasks: .identify, systemImage: "bird")
-                            AnalysisButton(library: library, tasks: .all, systemImage: "sparkles")
+                            if library.birdingEnabled {
+                                AnalysisButton(library: library, tasks: .rate, systemImage: "star")
+                                AnalysisButton(library: library, tasks: .identify, systemImage: "bird")
+                                AnalysisButton(library: library, tasks: .all, systemImage: "sparkles")
+                            }
                             PhotoShareLink(urls: selectedPhotoURLs)
                         }
                         .padding(.horizontal, 12)
@@ -58,6 +66,16 @@ struct MainView: View {
             Button("好") { library.alertMessage = nil }
         } message: {
             Text(library.alertMessage ?? "")
+        }
+        .alert("观鸟功能需要下载模型", isPresented: $library.isModelPromptPresented) {
+            Button("打开设置") {
+                settingsTab = SettingsView.Tab.models.rawValue
+                openSettings()
+            }
+            .keyboardShortcut(.defaultAction)
+            Button("以后再说", role: .cancel) {}
+        } message: {
+            Text("AI 评分和识别鸟种要用到模型，可以在「设置 › 模型」中下载。")
         }
         .sheet(isPresented: $library.isImportPresented) {
             ImportView(model: importModel) { library.isImportPresented = false }

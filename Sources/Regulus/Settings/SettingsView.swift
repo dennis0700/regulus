@@ -4,18 +4,31 @@ import SwiftUI
 
 /// 设置窗口（App 菜单 › 设置…，⌘,）/ The Settings window (App menu › Settings…, ⌘,).
 struct SettingsView: View {
+    /// 设置窗口的页面；照片模式下只有「通用」/ The Settings tabs; only General in Photos mode.
+    enum Tab: String {
+        case general, region, models
+    }
+
+    static let tabKey = "settingsTab"
+
     let importModel: ImportModel
     let library: LibraryModel
     let updates: UpdateModel
+    @AppStorage(SettingsView.tabKey) private var tab = Tab.general.rawValue
 
     var body: some View {
-        TabView {
+        TabView(selection: Binding(get: { library.birdingEnabled ? tab : Tab.general.rawValue }, set: { tab = $0 })) {
             GeneralSettingsView(importModel: importModel, updates: updates, isAnalyzing: library.isAnalyzing)
                 .tabItem { Label("通用", systemImage: "gearshape") }
-            RegionSettingsView(url: library.regionsURL, installed: library.modelDownload.installed)
-                .tabItem { Label("识别", systemImage: "bird") }
-            ModelSettingsView(model: library.modelDownload, isAnalyzing: library.isAnalyzing)
-                .tabItem { Label("模型", systemImage: "square.and.arrow.down") }
+                .tag(Tab.general.rawValue)
+            if library.birdingEnabled {
+                RegionSettingsView(url: library.regionsURL, installed: library.modelDownload.installed)
+                    .tabItem { Label("识别", systemImage: "bird") }
+                    .tag(Tab.region.rawValue)
+                ModelSettingsView(model: library.modelDownload, isAnalyzing: library.isAnalyzing)
+                    .tabItem { Label("模型", systemImage: "square.and.arrow.down") }
+                    .tag(Tab.models.rawValue)
+            }
         }
         .frame(width: 520)
     }
