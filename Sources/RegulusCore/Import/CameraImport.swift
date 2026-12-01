@@ -202,6 +202,13 @@ public final class CameraSession: NSObject, ICCameraDeviceDelegate {
         }
     }
 
+    /// 相机是否声明支持单张删除；很多相机（如不少 Sony 机身）在 PTP/MTP 下不支持。会话打开后才准确
+    /// Whether the camera declares it can delete single files; many (e.g. many Sony bodies) don't over PTP/MTP.
+    /// Accurate only once the session is open.
+    public var canDeleteFiles: Bool {
+        camera.capabilities.contains(ICDeviceCapability.cameraDeviceCanDeleteOneFile.rawValue)
+    }
+
     /// 关闭会话并解除 delegate / Close the session and detach the delegate.
     ///
     /// # Examples

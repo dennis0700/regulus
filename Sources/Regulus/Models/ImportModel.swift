@@ -63,9 +63,16 @@ final class ImportModel {
     var isBusy: Bool { phase == .scanning || phase == .importing || phase == .deleting }
     /// 导入或删除进行中，不能关闭面板 / Importing or deleting; the sheet must stay open.
     var isTransferring: Bool { phase == .importing || phase == .deleting }
-    /// 只有存储卡和相机能导入后删除，文件夹来源不提供，免得误删电脑里的文件
-    /// Only cards and cameras offer delete-after-import; folder sources don't, to avoid deleting files on the Mac.
-    var canDeleteSource: Bool { kind != .folder }
+    /// 只有存储卡和支持删除的相机能导入后删除；文件夹来源不提供，免得误删电脑里的文件
+    /// Only cards and cameras that can delete offer delete-after-import; folder sources don't, to avoid deleting
+    /// files on the Mac.
+    var canDeleteSource: Bool {
+        switch kind {
+        case .folder: false
+        case .card: true
+        case .camera: cameraSession?.canDeleteFiles ?? false
+        }
+    }
     var totalBytes: Int64 { files.reduce(0) { $0 + $1.size } }
     var canStart: Bool { phase == .ready && destination != nil && !files.isEmpty }
 
