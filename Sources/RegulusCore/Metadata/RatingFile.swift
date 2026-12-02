@@ -60,9 +60,15 @@ public enum RatingFile {
     /// RatingFile.tags(URL(fileURLWithPath: "/Photos/DSC00001.ARW"))   // PhotoTags(rating: 4, flag: .picked, title: "池鹭")
     /// ```
     public static func tags(_ url: URL) -> PhotoTags {
+        tagsIfReadable(url) ?? PhotoTags()
+    }
+
+    /// 读取标签；文件打不开时为 nil，和「打得开但没有标签」区分开 / Read the tags; nil when the file cannot be
+    /// opened, distinguishing it from a readable file with no tags.
+    private static func tagsIfReadable(_ url: URL) -> PhotoTags? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil)
-        else { return PhotoTags() }
+        else { return nil }
         let value = CGImageMetadataCopyTagWithPath(metadata, nil, "xmp:Rating" as CFString).flatMap(CGImageMetadataTagCopyValue)
         let stars = value.flatMap { Int(($0 as? String) ?? "\($0)") ?? ($0 as? NSNumber)?.intValue }
         let label = CGImageMetadataCopyTagWithPath(metadata, nil, "xmp:Label" as CFString)
@@ -92,6 +98,17 @@ public enum RatingFile {
             results.set(index, tags == PhotoTags() ? nil : tags)
         }
         return results.dictionary(keys: urls)
+    }
+
+    /// 给搜索索引用：同时返回读成功的标签（没有标签也是成功）和打不开的文件，后者不缓存，下次扫描再试
+    /// For the search index: tags of files read successfully (empty tags count as success), plus the files that could
+    /// not be opened. Failures are not cached, so the next scan retries them.
+    public static func readAllForIndex(_ urls: [URL]) -> (tags: [URL: PhotoTags], failed: Set<URL>) {
+        let results = Results(count: urls.count)
+        DispatchQueue.concurrentPerform(iterations: urls.count) { index in
+            results.set(index, tagsIfReadable(urls[index]))
+        }
+        return results.split(keys: urls)
     }
 
     /// 写入评分（0 表示清除，即写入 `xmp:Rating` = 0）。先写到同目录的临时文件，校验通过后再原子替换原文件；
@@ -228,6 +245,18 @@ public enum RatingFile {
                     if let value { out[key] = value }
                 }
                 return out
+            }
+        }
+
+        /// 成功读到的（含空标签）和打不开的 / Files read successfully (including empty tags) and files that failed.
+        func split(keys: [URL]) -> (tags: [URL: PhotoTags], failed: Set<URL>) {
+            lock.withLock {
+                var tags: [URL: PhotoTags] = [:]
+                var failed: Set<URL> = []
+                for (key, value) in zip(keys, values) {
+                    if let value { tags[key] = value } else { failed.insert(key) }
+                }
+                return (tags, failed)
             }
         }
     }

@@ -10,9 +10,9 @@ extension LibraryModel {
 
     /// 把评分写进照片文件（不给 urls 时用所选照片，写不了的视频、RAF 跳过）；nil（按 0）清除。评分会覆盖排除（两者都在 `xmp:Rating` 里）。
     /// 界面立即更新，写入在后台排队进行；失败的恢复原值（期间重新加载过照片库则不恢复）
-    /// Write the rating into the photo files (the selection without urls; videos and RAF are skipped); nil (the 0 key) clears it. A rating
-    /// replaces a reject (both live in `xmp:Rating`). The UI updates at once; writes are queued in the background and
-    /// failures are rolled back (unless the library was reloaded meanwhile).
+    /// Write the rating into the photo files (the selection without urls; videos and RAF are skipped); nil (the 0 key)
+    /// clears it. A rating replaces a reject (both live in `xmp:Rating`). The UI updates at once; writes are queued in
+    /// the background and failures are rolled back (unless the library was reloaded meanwhile).
     func setUserRating(_ stars: Int?, for urls: [URL]? = nil) {
         let targets = (urls ?? visiblePhotos.map(\.url).filter { selection.contains($0) })
             .filter(RatingFile.canWrite)
@@ -39,14 +39,16 @@ extension LibraryModel {
             // this batch is done (failures are rolled back below), so stop overriding scans; values changed again
             // since stay pending for the next batch
             for url in targets where pendingRatings[url] == stars ?? 0 { pendingRatings[url] = nil }
-            guard !failed.isEmpty, generation == startGeneration else { return }
-            // 只回滚仍是本次设置的值，之后又改过的不动 / roll back only values still set by this call
-            for index in failed where userRatings[targets[index]] == stars {
-                userRatings[targets[index]] = previous[index]
-                flags[targets[index]] = previousFlags[index]
+            if !failed.isEmpty, generation == startGeneration {
+                // 只回滚仍是本次设置的值，之后又改过的不动 / roll back only values still set by this call
+                for index in failed where userRatings[targets[index]] == stars {
+                    userRatings[targets[index]] = previous[index]
+                    flags[targets[index]] = previousFlags[index]
+                }
+                let names = Self.nameList(failed.map { targets[$0].lastPathComponent })
+                alertMessage = String(localized: "有 \(failed.count) 张照片的评分没能写入：\(names)")
             }
-            let names = Self.nameList(failed.map { targets[$0].lastPathComponent })
-            alertMessage = String(localized: "有 \(failed.count) 张照片的评分没能写入：\(names)")
+            await syncIndexAfterEdits(targets)
         }
     }
 
@@ -114,9 +116,11 @@ extension LibraryModel {
             if generation == startGeneration {
                 for target in targets where !failed.contains(target.url) { titles[target.url] = target.info.zh }
             }
-            guard !failed.isEmpty else { return }
-            let names = Self.nameList(failed.map(\.lastPathComponent))
-            alertMessage = String(localized: "有 \(failed.count) 张照片的鸟种信息没能写入：\(names)")
+            if !failed.isEmpty {
+                let names = Self.nameList(failed.map(\.lastPathComponent))
+                alertMessage = String(localized: "有 \(failed.count) 张照片的鸟种信息没能写入：\(names)")
+            }
+            await syncIndexAfterEdits(targets.map(\.url))
         }
     }
 }

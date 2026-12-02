@@ -6,9 +6,7 @@ import RegulusCore
 /// search popover and filter only after "Search".
 extension LibraryModel {
     /// 搜索面板里的一类条件 / One kind of condition in the search popover.
-    enum SearchMode: Hashable, CaseIterable {
-        case species, taxon, date, iucn, rarity
-    }
+    typealias SearchMode = PhotoSearchKind
 
     /// 面板列表里的一项：标签和当前侧边栏视图里符合的照片数 / A row in the popover list: the token and how many
     /// photos in the current sidebar view match it.
@@ -43,17 +41,25 @@ extension LibraryModel {
     /// Shooting date: from EXIF, else (e.g. videos) the file modification time, the same rule import uses for the
     /// date folders.
     func captureDate(for photo: LibraryPhoto) -> DateComponents? {
-        captureDates[photo.url] ?? photo.modified.map { Calendar.current.dateComponents([.year, .month, .day], from: $0) }
+        if let indexed = searchIndex?.facts[photo.url]?.day { return indexed }
+        return captureDates[photo.url]
+            ?? photo.modified.map { Calendar.current.dateComponents([.year, .month, .day], from: $0) }
     }
 
     func facts(for photo: LibraryPhoto) -> PhotoFacts {
-        PhotoFacts(name: photo.name, title: titles[photo.url], info: speciesInfo(for: photo), day: captureDate(for: photo))
+        if let indexed = searchIndex?.facts[photo.url] { return indexed }
+        // 与索引一致，不看模式 / as in the index, regardless of the mode
+        return PhotoFacts(name: photo.name, title: titles[photo.url],
+                          info: titles[photo.url].flatMap { speciesTable?.info(named: $0) },
+                          day: captureDate(for: photo))
     }
 
     /// 当前侧边栏视图里最早和最晚的拍摄日期，日历打开时显示最晚那个月 / The earliest and latest shooting dates in
     /// the current sidebar view; the calendar opens on the latest month.
     var captureDateBounds: (first: DateComponents, last: DateComponents)? {
-        let days = sidebarPhotos.compactMap { photo in captureDate(for: photo).flatMap { day in
+        let photos = sidebarPhotos
+        if let searchIndex { return searchIndex.dateBounds(in: photos) }
+        let days = photos.compactMap { photo in captureDate(for: photo).flatMap { day in
             DateSpan.value(day).map { ($0, day) } } }
         guard let first = days.min(by: { $0.0 < $1.0 }), let last = days.max(by: { $0.0 < $1.0 }) else { return nil }
         return (first.1, last.1)
@@ -65,17 +71,28 @@ extension LibraryModel {
     /// is not empty: species by Chinese name, pinyin, English or scientific name, taxa by Chinese or pinyin. Species
     /// and taxa go by photo count, IUCN from threatened to least concern, rarity from common to legendary.
     func searchOptions(_ mode: SearchMode, rank: TaxonRank = .family, matching query: String = "") -> [SearchOption] {
-        var counts: [SearchToken: Int] = [:]
-        for photo in sidebarPhotos {
-            let facts = facts(for: photo)
-            let token: SearchToken? = switch mode {
-            case .species: facts.title.flatMap { title in facts.info.map { _ in .species(title) } }
-            case .taxon: facts.info.map { rank.name(of: $0) }.flatMap { $0.isEmpty ? nil : .taxon(rank, $0) }
-            case .iucn: facts.info?.iucn.map { .iucn($0) }
-            case .rarity: facts.info?.rarityTier.map { .rarity($0) }
-            case .date: nil
+        let photos = sidebarPhotos
+        let counts: [SearchToken: Int]
+        if let searchIndex {
+            var dict: [SearchToken: Int] = [:]
+            for (token, count) in searchIndex.options(in: photos, kind: mode) where mode != .taxon || token.isTaxon(rank) {
+                dict[token] = count
             }
-            if let token { counts[token, default: 0] += 1 }
+            counts = dict
+        } else {
+            var dict: [SearchToken: Int] = [:]
+            for photo in photos {
+                let facts = facts(for: photo)
+                let token: SearchToken? = switch mode {
+                case .species: facts.title.flatMap { title in facts.info.map { _ in .species(title) } }
+                case .taxon: facts.info.map { rank.name(of: $0) }.flatMap { $0.isEmpty ? nil : .taxon(rank, $0) }
+                case .iucn: facts.info?.iucn.map { .iucn($0) }
+                case .rarity: facts.info?.rarityTier.map { .rarity($0) }
+                case .date: nil
+                }
+                if let token { dict[token, default: 0] += 1 }
+            }
+            counts = dict
         }
         let text = query.trimmingCharacters(in: .whitespaces)
         let species = mode == .species && !text.isEmpty ? speciesNames(matching: text) : []
@@ -103,12 +120,16 @@ extension LibraryModel {
     /// 当前侧边栏视图里有照片的日子（yyyyMMdd），日历上标出来 / Days with photos in the current sidebar view
     /// (yyyyMMdd), marked in the calendar.
     var photoDays: Set<Int> {
-        Set(sidebarPhotos.compactMap { captureDate(for: $0).flatMap(DateSpan.value) })
+        let photos = sidebarPhotos
+        if let searchIndex { return searchIndex.daySet(in: photos) }
+        return Set(photos.compactMap { captureDate(for: $0).flatMap(DateSpan.value) })
     }
 
     /// 当前侧边栏视图里在这段日期拍的照片数 / Photos in the current sidebar view shot within this span.
     func photoCount(in span: DateSpan) -> Int {
-        sidebarPhotos.filter { captureDate(for: $0).map(span.contains) ?? false }.count
+        let photos = sidebarPhotos
+        if let searchIndex { return searchIndex.count(in: span, photos: photos) }
+        return photos.filter { captureDate(for: $0).map(span.contains) ?? false }.count
     }
 
     private static func position(_ token: SearchToken, in order: [String]) -> Int {

@@ -117,13 +117,22 @@ final class LibraryModel {
         guard let self else { return }
         speciesTable = try? SpeciesInfoTable(url: modelsRepo.appendingPathComponent("models/birdtrace/species_info.json"))
         speciesSearch = nil
+        rebuildSearchIndex()
     }
-    // 下面三项都从照片文件读出，键为照片 URL / The three below are read from the photo files, keyed by photo URL.
+    // 下面几项都从照片文件读出，键为照片 URL / The ones below are read from the photo files, keyed by photo URL.
     /// 星级（人工、AI、机内或其他软件写入的 1–5 星）/ Stars (1–5, set by hand, by AI, in camera or by other apps).
     var userRatings: [URL: Int] = [:]
     var flags: [URL: PhotoFlag] = [:]
     /// 照片标题 `dc:title`，App 写入的是中文鸟名 / The photo title `dc:title`; the app writes the Chinese species name.
     var titles: [URL: String] = [:]
+    /// 磁盘搜索索引里每个文件的条目（已对账）；App 自己写入后同步更新，避免下一次扫描重读
+    /// The on-disk search index entries after reconciliation; app writes update them so the next scan needn't re-read.
+    @ObservationIgnored var indexEntries: [String: PhotoIndexEntry] = [:]
+    /// 当前照片库的内存搜索索引；为空表示还没建好，搜索和选项都回退到扫描结果 / The in-memory search index for the
+    /// current library; nil until built, with search falling back to the scan.
+    @ObservationIgnored var searchIndex: PhotoSearchIndexData?
+    /// 写入后合并保存索引的任务，避免逐张写盘 / Coalesces index saves after writes so they are not one per photo.
+    @ObservationIgnored var indexSaveTask: Task<Void, Never>?
     /// EXIF 拍摄日期（年月日），没有的照片不在里面 / EXIF shooting date (y/m/d); photos without one are absent.
     var captureDates: [URL: DateComponents] = [:]
     /// 写照片文件（评分、旗标、鸟种信息）按顺序排队，同一个文件不会被同时写
@@ -194,7 +203,11 @@ final class LibraryModel {
     var visiblePhotos: [LibraryPhoto] {
         let filter = photoFilter
         let photos = sidebarPhotos
-        return filter.isEmpty ? photos : photos.filter { filter.matches(facts(for: $0)) }
+        guard !filter.isEmpty else { return photos }
+        if let searchIndex {
+            return searchIndex.matching(filter, in: photos) { facts(for: $0) }
+        }
+        return photos.filter { filter.matches(facts(for: $0)) }
     }
 
     /// 侧边栏所选的照片，不看搜索条件 / The photos of the sidebar selection, ignoring the search.

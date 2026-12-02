@@ -150,6 +150,12 @@ public enum SearchToken: Hashable, Sendable, Identifiable {
 
     public var id: Self { self }
 
+    /// 是否是指定级别的分类标签 / Whether this is a taxon token of the given rank.
+    public func isTaxon(_ rank: TaxonRank) -> Bool {
+        if case let .taxon(tokenRank, _) = self { return tokenRank == rank }
+        return false
+    }
+
     /// 同一类的标签之间是「或」，不同类之间是「且」；鸟种和目科属算同一类
     /// Tokens of one kind are OR-ed and different kinds AND-ed; species and taxa count as one kind.
     enum Kind: CaseIterable { case bird, date, iucn, rarity }

@@ -44,14 +44,16 @@ extension LibraryModel {
             // 这批写完了，不再需要覆盖扫描结果；之后又改过的仍留着等下一批
             // this batch is done, so stop overriding scans; values changed again since stay pending for the next batch
             for url in targets where pendingFlags[url] == .some(flag) { pendingFlags[url] = nil }
-            guard !failed.isEmpty, generation == startGeneration else { return }
-            // 只回滚仍是本次设置的值 / roll back only values still set by this call
-            for index in failed where flags[targets[index]] == flag {
-                flags[targets[index]] = previous[index]
-                userRatings[targets[index]] = previousStars[index]
+            if !failed.isEmpty, generation == startGeneration {
+                // 只回滚仍是本次设置的值 / roll back only values still set by this call
+                for index in failed where flags[targets[index]] == flag {
+                    flags[targets[index]] = previous[index]
+                    userRatings[targets[index]] = previousStars[index]
+                }
+                let names = Self.nameList(failed.map { targets[$0].lastPathComponent })
+                alertMessage = String(localized: "有 \(failed.count) 张照片的旗标没能写入：\(names)")
             }
-            let names = Self.nameList(failed.map { targets[$0].lastPathComponent })
-            alertMessage = String(localized: "有 \(failed.count) 张照片的旗标没能写入：\(names)")
+            await syncIndexAfterEdits(targets)
         }
     }
 

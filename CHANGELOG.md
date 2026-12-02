@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.1.7 - 2026-12-02
+
+### 改进 / Changed
+
+- 照片库新增搜索索引（照片库里的隐藏文件 `.regulus/search-index.json`）：再次打开或重新扫描照片库时，只读新增和改动过的照片，星级、旗标、鸟种和拍摄日期出来得更快；搜索和搜索面板里的计数也不再每次逐张计算
+  A search index for the library (the hidden file `.regulus/search-index.json` in the library): reopening or rescanning the library only reads new and changed photos, so stars, flags, species and dates appear sooner, and search and the counts in the search popover no longer go through every photo each time
+- 在 Finder 或其他软件里新增、删除、移动或改名照片，索引会跟着更新；索引可以随时删除，下次打开会重建
+  Photos added, deleted, moved or renamed in Finder or other apps update the index; it can be deleted at any time and is rebuilt on the next launch
+
 ## 0.1.6 - 2026-12-02
 
 ### 新增 / Added
