@@ -60,14 +60,15 @@ public struct PhotoIndexEntry: Codable, Sendable, Equatable {
 }
 
 extension PhotoTags: Codable {
-    private enum CodingKeys: String, CodingKey { case rating, flag, title, captureDate }
+    private enum CodingKeys: String, CodingKey { case rating, flag, title, captureDate, shot }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init(rating: try values.decodeIfPresent(Int.self, forKey: .rating),
                   flag: try values.decodeIfPresent(PhotoFlag.self, forKey: .flag),
                   title: try values.decodeIfPresent(String.self, forKey: .title),
-                  captureDate: try values.decodeIfPresent(DateComponents.self, forKey: .captureDate))
+                  captureDate: try values.decodeIfPresent(DateComponents.self, forKey: .captureDate),
+                  shot: try values.decodeIfPresent(ShotInfo.self, forKey: .shot) ?? ShotInfo())
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -76,6 +77,7 @@ extension PhotoTags: Codable {
         try values.encodeIfPresent(flag, forKey: .flag)
         try values.encodeIfPresent(title, forKey: .title)
         try values.encodeIfPresent(captureDate, forKey: .captureDate)
+        if shot != ShotInfo() { try values.encode(shot, forKey: .shot) }
     }
 }
 
@@ -100,8 +102,10 @@ extension PhotoFlag: Codable {
 /// resolved from the checklist at query time, so a checklist update never invalidates the index. It is disposable and
 /// can always be rebuilt from the photos.
 public struct PhotoSearchIndex: Codable, Sendable {
-    /// 索引格式版本；不认识的版本按空索引处理 / Format version; unknown versions are treated as an empty index.
-    public static let version = 2
+    /// 索引格式版本；不认识的版本按空索引处理。3 加了拍摄参数，旧索引会重建一次
+    /// Format version; unknown versions are treated as an empty index. 3 added shooting details, so older indexes are
+    /// rebuilt once.
+    public static let version = 3
     /// 放在照片库根目录下的隐藏文件夹里；扫描和 `FolderWatcher` 都会忽略 / In a hidden folder under the library root;
     /// both the scan and `FolderWatcher` skip it.
     public static let directoryName = ".regulus"
@@ -221,7 +225,48 @@ public enum PhotoSearchIndexer {
 
 /// 搜索面板里的一类条件 / One kind of condition in the search popover.
 public enum PhotoSearchKind: Hashable, Sendable, CaseIterable {
-    case species, taxon, date, iucn, rarity
+    case species, taxon, date, iucn, rarity, camera, focalLength, iso
+}
+
+extension PhotoSearchKind {
+    /// 这个模式下搜索面板提供的类别：观鸟模式是鸟类条件和日期，照片模式是日期和拍摄参数
+    /// Whether the search popover offers this kind in the mode: Birding has the bird kinds and dates, Photos has dates
+    /// and shooting details.
+    public func isOffered(birding: Bool) -> Bool {
+        switch self {
+        case .date: true
+        case .species, .taxon, .iucn, .rarity: birding
+        case .camera, .focalLength, .iso: !birding
+        }
+    }
+}
+
+extension SearchToken {
+    /// 这个标签在搜索面板里属于哪一类 / Which kind of the search popover this token belongs to.
+    public var searchKind: PhotoSearchKind {
+        switch self {
+        case .species: .species
+        case .taxon: .taxon
+        case .date: .date
+        case .iucn: .iucn
+        case .rarity: .rarity
+        case .camera: .camera
+        case .focalLength: .focalLength
+        case .iso: .iso
+        }
+    }
+}
+
+extension ShotInfo {
+    /// 这张照片的相机、焦距（读不到时是 `.focalLength(nil)`）、ISO 档 / This photo's camera, focal length
+    /// (`.focalLength(nil)` when missing) and ISO band.
+    public var tokens: [SearchToken] {
+        var tokens: [SearchToken] = []
+        if let camera { tokens.append(.camera(camera)) }
+        tokens.append(.focalLength(roundedFocalLength))
+        if let iso, let band = ValueRange.isoBands.first(where: { $0.contains(iso) }) { tokens.append(.iso(band)) }
+        return tokens
+    }
 }
 
 /// 正在建的内存索引，按搜索条件的各类值分桶 / An in-memory index under construction, bucketed by the values each
@@ -233,6 +278,8 @@ public struct PhotoSearchIndexBuilder: Sendable {
     private var iucn: [SearchToken: Set<URL>] = [:]
     private var rarity: [SearchToken: Set<URL>] = [:]
     private var days: [Int: Set<URL>] = [:]
+    /// 相机、焦距、ISO 档 / Cameras, focal lengths and ISO bands.
+    private var shot: [SearchToken: Set<URL>] = [:]
 
     public init() {}
 
@@ -241,7 +288,7 @@ public struct PhotoSearchIndexBuilder: Sendable {
     public mutating func add(url: URL, name: String, tags: PhotoTags, info: SpeciesInfo?,
                              fallbackDate: DateComponents?) {
         let day = tags.captureDate ?? fallbackDate
-        facts[url] = PhotoFacts(name: name, title: tags.title, info: info, day: day)
+        facts[url] = PhotoFacts(name: name, title: tags.title, info: info, day: day, shot: tags.shot)
         var birdTokens: Set<SearchToken> = []
         if let title = tags.title, info != nil { birdTokens.insert(.species(title)) }
         if let info {
@@ -254,10 +301,14 @@ public struct PhotoSearchIndexBuilder: Sendable {
         }
         for token in birdTokens { bird[token, default: []].insert(url) }
         if let value = day.flatMap(DateSpan.value) { days[value, default: []].insert(url) }
+        // 视频不读 EXIF，不算进「没有焦距」/ videos have no EXIF read, so they don't count as "no focal length"
+        if !LibraryPhoto(url: url).isVideo {
+            for token in tags.shot.tokens { shot[token, default: []].insert(url) }
+        }
     }
 
     public func build() -> PhotoSearchIndexData {
-        PhotoSearchIndexData(facts: facts, bird: bird, iucn: iucn, rarity: rarity, days: days)
+        PhotoSearchIndexData(facts: facts, bird: bird, iucn: iucn, rarity: rarity, days: days, shot: shot)
     }
 }
 
@@ -285,6 +336,7 @@ public struct PhotoSearchIndexData: Sendable {
     private(set) var iucn: [SearchToken: Set<URL>]
     private(set) var rarity: [SearchToken: Set<URL>]
     private(set) var days: [Int: Set<URL>]
+    private(set) var shot: [SearchToken: Set<URL>]
 
     /// 这些照片里符合条件的。索引里暂时没有的照片（如刚导入、还没对账的）用 fallback 取信息
     /// Of these photos, the ones matching the filter. Photos not in the index yet (e.g. just imported, not reconciled)
@@ -314,6 +366,7 @@ public struct PhotoSearchIndexData: Sendable {
         case .species, .taxon: bird
         case .iucn: iucn
         case .rarity: rarity
+        case .camera, .focalLength, .iso: shot
         case .date: [:]
         }
         guard !index.isEmpty else { return [] }
@@ -324,6 +377,9 @@ public struct PhotoSearchIndexData: Sendable {
             switch kind {
             case .species: guard case .species = token else { continue }
             case .taxon: guard case .taxon = token else { continue }
+            case .camera: guard case .camera = token else { continue }
+            case .focalLength: guard case .focalLength = token else { continue }
+            case .iso: guard case .iso = token else { continue }
             default: break
             }
             let count = set.intersection(urls).count
@@ -377,9 +433,14 @@ public struct PhotoSearchIndexData: Sendable {
                     if let tier = info.rarityTier { rarity[.rarity(tier)]?.remove(update.url) }
                 }
                 if let day = old.day.flatMap(DateSpan.value) { days[day]?.remove(update.url) }
+                for token in old.shot.tokens { shot[token]?.remove(update.url) }
             }
             let day = update.tags.captureDate ?? update.fallbackDate
-            facts[update.url] = PhotoFacts(name: update.name, title: update.tags.title, info: update.info, day: day)
+            facts[update.url] = PhotoFacts(name: update.name, title: update.tags.title, info: update.info, day: day,
+                                           shot: update.tags.shot)
+            if !LibraryPhoto(url: update.url).isVideo {
+                for token in update.tags.shot.tokens { shot[token, default: []].insert(update.url) }
+            }
             if let title = update.tags.title, let info = update.info {
                 bird[.species(title), default: []].insert(update.url)
                 for rank in TaxonRank.allCases {
@@ -428,6 +489,8 @@ private extension PhotoFilter {
                     if let set = index.iucn[token] { union.formUnion(set) }
                 case .rarity:
                     if let set = index.rarity[token] { union.formUnion(set) }
+                case .camera, .focalLength, .iso:
+                    if let set = index.shot[token] { union.formUnion(set) }
                 }
             }
             candidates = candidates.map { $0.intersection(union) } ?? union

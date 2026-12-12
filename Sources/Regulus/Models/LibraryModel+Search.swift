@@ -1,9 +1,9 @@
 import Foundation
 import RegulusCore
 
-/// 按标签搜索：鸟名、目科属、拍摄日期、IUCN 等级、罕见度。在搜索面板里选好条件，点「搜索」后才筛选
-/// Token search: species, order / family / genus, shooting date, IUCN category, rarity. Conditions are picked in the
-/// search popover and filter only after "Search".
+/// 按标签搜索：鸟名、目科属、拍摄日期、IUCN 等级、罕见度、相机、焦距、ISO。在搜索面板里选好条件，点「搜索」后才筛选
+/// Token search: species, order / family / genus, shooting date, IUCN category, rarity, camera, focal length, ISO.
+/// Conditions are picked in the search popover and filter only after "Search".
 extension LibraryModel {
     /// 搜索面板里的一类条件 / One kind of condition in the search popover.
     typealias SearchMode = PhotoSearchKind
@@ -51,7 +51,7 @@ extension LibraryModel {
         // 与索引一致，不看模式 / as in the index, regardless of the mode
         return PhotoFacts(name: photo.name, title: titles[photo.url],
                           info: titles[photo.url].flatMap { speciesTable?.info(named: $0) },
-                          day: captureDate(for: photo))
+                          day: captureDate(for: photo), shot: shotInfos[photo.url] ?? ShotInfo())
     }
 
     /// 当前侧边栏视图里最早和最晚的拍摄日期，日历打开时显示最晚那个月 / The earliest and latest shooting dates in
@@ -66,10 +66,12 @@ extension LibraryModel {
     }
 
     /// 这一类里当前侧边栏视图出现过的条件（日期除外），query 不为空时只留相符的：鸟种按中文名、拼音、英文名或学名，
-    /// 目科属按中文或拼音。鸟种、目科属按照片数从多到少，IUCN 从濒危到无危，罕见度从常见到传奇
+    /// 目科属按中文或拼音，相机按名字。鸟种、目科属、相机按照片数从多到少，IUCN 从濒危到无危，罕见度从常见到传奇，
+    /// 焦距和 ISO 从小到大（没有焦距的最后）
     /// The conditions of this kind that occur in the current sidebar view (not for dates), narrowed by query when it
-    /// is not empty: species by Chinese name, pinyin, English or scientific name, taxa by Chinese or pinyin. Species
-    /// and taxa go by photo count, IUCN from threatened to least concern, rarity from common to legendary.
+    /// is not empty: species by Chinese name, pinyin, English or scientific name, taxa by Chinese or pinyin, cameras by
+    /// name. Species, taxa and cameras go by photo count, IUCN from threatened to least concern, rarity from common to
+    /// legendary, focal length and ISO from low to high.
     func searchOptions(_ mode: SearchMode, rank: TaxonRank = .family, matching query: String = "") -> [SearchOption] {
         let photos = sidebarPhotos
         let counts: [SearchToken: Int]
@@ -88,6 +90,8 @@ extension LibraryModel {
                 case .taxon: facts.info.map { rank.name(of: $0) }.flatMap { $0.isEmpty ? nil : .taxon(rank, $0) }
                 case .iucn: facts.info?.iucn.map { .iucn($0) }
                 case .rarity: facts.info?.rarityTier.map { .rarity($0) }
+                case .camera, .focalLength, .iso:
+                    photo.isVideo ? nil : facts.shot.tokens.first { $0.searchKind == mode }
                 case .date: nil
                 }
                 if let token { dict[token, default: 0] += 1 }
@@ -101,6 +105,7 @@ extension LibraryModel {
             switch option.token {
             case let .species(name): return species.contains(name) || name.contains(text)
             case let .taxon(_, name): return name.contains(text) || SpeciesSearch.pinyinMatches(text, name: name)
+            case let .camera(name): return name.localizedCaseInsensitiveContains(text)
             default: return true
             }
         }
@@ -109,6 +114,9 @@ extension LibraryModel {
             return options.sorted { Self.position($0.token, in: SpeciesInfo.iucnCodes) < Self.position($1.token, in: SpeciesInfo.iucnCodes) }
         case .rarity:
             return options.sorted { Self.position($0.token, in: SpeciesInfo.rarityTiers) < Self.position($1.token, in: SpeciesInfo.rarityTiers) }
+        case .focalLength, .iso:
+            // 从小到大，没有焦距的放最后 / smallest first, photos without a focal length last
+            return options.sorted { ($0.token.sortValue ?? .max) < ($1.token.sortValue ?? .max) }
         default:
             return options.sorted { a, b in
                 a.count != b.count ? a.count > b.count
@@ -168,5 +176,17 @@ extension LibraryModel {
         let visible = Set(visiblePhotos.map(\.url))
         if let url = previewURL, !visible.contains(url) { previewURL = nil }
         selection.formIntersection(visible)
+    }
+}
+
+private extension SearchToken {
+    /// 焦距、ISO 档下限，排序用；没有焦距和最低一档 ISO 为 nil / Focal length or ISO band lower bound, for
+    /// sorting; nil for no focal length and the lowest ISO band.
+    var sortValue: Int? {
+        switch self {
+        case let .focalLength(value): value
+        case let .iso(range): range.lower ?? .min
+        default: nil
+        }
     }
 }

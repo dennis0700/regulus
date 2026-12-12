@@ -7,6 +7,8 @@ struct MainView: View {
     let importModel: ImportModel
     @Bindable var updates: UpdateModel
     @AppStorage("thumbnailSize") private var thumbnailSize = 220.0
+    /// 预览时右侧信息栏是否展开 / Whether the info panel right of the preview is open.
+    @AppStorage("showsPreviewInfo") private var showsInfo = false
     @AppStorage(SettingsView.tabKey) private var settingsTab = SettingsView.Tab.general.rawValue
     @Environment(\.openSettings) private var openSettings
 
@@ -23,13 +25,8 @@ struct MainView: View {
                     if library.isSearching, importModel.destination != nil { SearchFilterBar(library: library) }
                 }
                 .toolbar {
-                    if #available(macOS 26, *) {
-                        // macOS 26 会给工具栏项加一个圆角玻璃背景，这里不要 / macOS 26 wraps toolbar items in a glass capsule; hide it
-                        ToolbarItem(placement: .navigation) { navigationItem }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .navigation) { navigationItem }
-                    }
+                    ToolbarItem(placement: .navigation) { navigationItem }
+                        .hidingSharedBackground()
                     // 正中：分析时是进度条；不在预览时是「照片 / 观鸟」切换（预览时正中放的是预览控制）
                     // Centre: the progress bar while analysing; otherwise the Photos / Birding switch, except in the
                     // preview, whose controls sit there
@@ -40,25 +37,21 @@ struct MainView: View {
                     } else if library.previewPhoto == nil {
                         ToolbarItem(placement: .principal) { ModePicker(library: library) }
                     }
-                    ToolbarItem(placement: .primaryAction) {
-                        // 放进一个项里统一加左右留白，免得图标贴着工具栏的胶囊边缘
-                        // One item with side padding, so the icons don't touch the toolbar capsule's edges
-                        HStack(spacing: 6) {
-                            if library.birdingEnabled {
-                                AnalysisButton(library: library, tasks: .rate, systemImage: "star")
-                                AnalysisButton(library: library, tasks: .identify, systemImage: "bird")
-                                AnalysisButton(library: library, tasks: .all, systemImage: "sparkles")
-                            }
-                            PhotoShareLink(urls: selectedPhotoURLs)
-                        }
-                        .padding(.horizontal, 12)
-                    }
-                    // 胶囊右侧再空一格，不贴着窗口右边缘 / one more gap after the capsule, away from the window's right edge
-                    if #available(macOS 26, *) {
-                        ToolbarSpacer(.fixed, placement: .primaryAction)
-                    }
-                    ToolbarItem(placement: .primaryAction) { SearchButton(library: library) }
+                    // 右侧按钮放进一个项里，不要 macOS 26 的玻璃胶囊外框，各视图都一样
+                    // The trailing buttons share one item without the macOS 26 glass capsule, in every view
+                    ToolbarItem(placement: .primaryAction) { trailingButtons }
+                        .hidingSharedBackground()
                 }
+        }
+        // 信息栏挂在整个分栏视图上：挂在 detail 上时，工具栏项要么在信息栏那一列重复一份，要么被挤到中间
+        // The inspector hangs off the whole split view: on the detail column the toolbar items were either repeated in
+        // its column or pushed to the centre
+        .inspector(isPresented: Binding(get: { showsInfo && inspectedPreviewPhoto != nil },
+                                        set: { showsInfo = $0 })) {
+            if let photo = inspectedPreviewPhoto {
+                InfoInspector(library: library, photo: photo)
+                    .inspectorColumnWidth(min: 220, ideal: 260, max: 360)
+            }
         }
         .frame(minWidth: 900, minHeight: 560)
         .alert("提示", isPresented: Binding(get: { library.alertMessage != nil },
@@ -109,6 +102,12 @@ struct MainView: View {
         library.visiblePhotos.map(\.url).filter(library.selection.contains)
     }
 
+    /// 信息栏只跟着照片预览出现，视频预览和网格里没有 / The info panel only accompanies a photo preview.
+    private var inspectedPreviewPhoto: LibraryPhoto? {
+        guard importModel.destination != nil, let photo = library.previewPhoto, !photo.isVideo else { return nil }
+        return photo
+    }
+
     @ViewBuilder
     private var detail: some View {
         if importModel.destination == nil {
@@ -150,6 +149,26 @@ struct MainView: View {
         }
     }
 
+    private var trailingButtons: some View {
+        HStack(spacing: 14) {
+            if library.birdingEnabled {
+                AnalysisButton(library: library, tasks: .rate, systemImage: "star")
+                AnalysisButton(library: library, tasks: .identify, systemImage: "bird")
+                AnalysisButton(library: library, tasks: .all, systemImage: "sparkles")
+            }
+            PhotoShareLink(urls: selectedPhotoURLs)
+            SearchButton(library: library)
+            if inspectedPreviewPhoto != nil {
+                Button { showsInfo.toggle() } label: { Label("信息", systemImage: "sidebar.right") }
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+                    .help(showsInfo ? "隐藏信息（⌥⌘I）" : "显示直方图和拍摄信息（⌥⌘I）")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .padding(.trailing, 8)
+    }
+
     /// 预览时是返回按钮（Esc 也可以），否则是缩略图大小滑块 / The Back button (or Esc) while previewing, else the size slider.
     @ViewBuilder
     private var navigationItem: some View {
@@ -179,5 +198,17 @@ struct MainView: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .help("缩略图大小")
+    }
+}
+
+private extension ToolbarContent {
+    /// macOS 26 会给工具栏项加一个圆角玻璃背景，这里不要 / macOS 26 wraps toolbar items in a glass capsule; hide it
+    @ToolbarContentBuilder
+    func hidingSharedBackground() -> some ToolbarContent {
+        if #available(macOS 26, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
     }
 }

@@ -1,9 +1,9 @@
 import RegulusCore
 import SwiftUI
 
-/// 工具栏上的搜索按钮：点开搜索面板，按类别（鸟名、科属、日期、IUCN、罕见度）选条件，点「搜索」后筛选
+/// 工具栏上的搜索按钮：点开搜索面板，按类别（鸟名、科属、日期、IUCN、罕见度、相机、焦距、ISO）选条件，点「搜索」后筛选
 /// The search button in the toolbar: opens the search popover to pick conditions by kind (species, taxa, date,
-/// IUCN, rarity); "Search" applies them.
+/// IUCN, rarity, camera, focal length, ISO); "Search" applies them.
 struct SearchButton: View {
     @Bindable var library: LibraryModel
 
@@ -11,9 +11,10 @@ struct SearchButton: View {
         Button { library.openSearch() } label: {
             Label("搜索", systemImage: "magnifyingglass")
         }
-        // 正在筛选时图标着色，提醒当前不是全部照片 / tinted while a search is in effect
-        .foregroundStyle(library.isSearching ? Color.accentColor : .primary)
-        .help(library.birdingEnabled ? "按鸟名、科属、拍摄日期等搜索（⌘F）" : "按拍摄日期搜索（⌘F）")
+        // 正在筛选时图标着色，提醒当前不是全部照片；平时和旁边的按钮同色 / tinted while a search is in effect,
+        // otherwise the same colour as the buttons beside it
+        .foregroundStyle(library.isSearching ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+        .help(library.birdingEnabled ? "按鸟名、科属、拍摄日期等搜索（⌘F）" : "按拍摄日期、相机、焦距、ISO 搜索（⌘F）")
         .keyboardShortcut("f", modifiers: .command)
         .popover(isPresented: $library.isSearchPresented, arrowEdge: .bottom) {
             SearchPopover(library: library)
@@ -43,14 +44,13 @@ private struct SearchPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // 照片模式下只有日期一类，不显示类别切换 / Photos mode only has dates, so no kind picker
-            if library.birdingEnabled {
-                Picker("类别", selection: $mode) {
-                    ForEach(LibraryModel.SearchMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+            // 观鸟模式是鸟类条件和日期，照片模式是日期和拍摄参数 / Birding: bird kinds and dates; Photos: dates and
+            // shooting details
+            Picker("类别", selection: $mode) {
+                ForEach(modes, id: \.self) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
             content
                 .frame(height: 300)
             Divider()
@@ -105,7 +105,21 @@ private struct SearchPopover: View {
             optionList(library.searchOptions(.iucn))
         case .rarity:
             optionList(library.searchOptions(.rarity))
+        case .camera:
+            VStack(spacing: 8) {
+                TextField("相机型号", text: $query)
+                    .textFieldStyle(.roundedBorder)
+                optionList(library.searchOptions(.camera, matching: query))
+            }
+        case .focalLength:
+            optionList(library.searchOptions(.focalLength))
+        case .iso:
+            optionList(library.searchOptions(.iso))
         }
+    }
+
+    private var modes: [LibraryModel.SearchMode] {
+        LibraryModel.SearchMode.allCases.filter { $0.isOffered(birding: library.birdingEnabled) }
     }
 
     /// 可多选的条件列表，右侧是照片数 / A multi-select list of conditions with photo counts on the right.
@@ -124,8 +138,7 @@ private struct SearchPopover: View {
         .alternatingRowBackgrounds()
         .overlay {
             if options.isEmpty {
-                Text(query.isEmpty ? "当前视图里没有已识别鸟种的照片" : "没有找到")
-                    .foregroundStyle(.secondary)
+                Text(emptyText).foregroundStyle(.secondary)
             }
         }
     }
@@ -164,6 +177,11 @@ private struct SearchPopover: View {
         }
         .scrollIndicators(.never)
         .frame(height: 26)
+    }
+
+    private var emptyText: LocalizedStringKey {
+        if !query.isEmpty { return "没有找到" }
+        return mode.isOffered(birding: false) ? "当前视图里的照片没有这项拍摄信息" : "当前视图里没有已识别鸟种的照片"
     }
 
     /// 只点了一天时就是那一天 / A single clicked day is a one-day span.
@@ -237,6 +255,9 @@ private extension LibraryModel.SearchMode {
         case .date: String(localized: "拍摄日期")
         case .iucn: String(localized: "IUCN 等级")
         case .rarity: String(localized: "罕见度")
+        case .camera: String(localized: "相机")
+        case .focalLength: String(localized: "焦距")
+        case .iso: "ISO"
         }
     }
 }

@@ -1,5 +1,21 @@
 # 更新记录 / Changelog
 
+## 0.1.8 - 2026-12-12
+
+### 新增 / Added
+
+- 照片预览右侧新增可折叠的信息栏（工具栏最右边的按钮，或 ⌥⌘I）：RGB 直方图，以及拍摄时间、相机、镜头、焦距、光圈、快门、ISO、曝光补偿、尺寸和文件大小
+  A collapsible info panel to the right of the photo preview (the rightmost toolbar button, or ⌥⌘I): an RGB histogram plus date taken, camera, lens, focal length, aperture, shutter, ISO, exposure compensation, dimensions and file size
+- 照片模式的搜索新增相机、焦距、ISO 三类条件：相机按机型，焦距按实际焦距（读不到的归为「None」），ISO 按档位
+  Search in Photos mode adds camera, focal length and ISO: cameras by model, focal lengths by the actual value (photos without one under "None"), ISO by band
+
+### 改进 / Changed
+
+- 工具栏右侧的按钮去掉外框，在网格和预览里样式一致
+  The toolbar buttons on the right no longer have a frame, and look the same in the grid and the previews
+- 搜索索引加入了拍摄参数，升级后第一次打开照片库会重新读取一次所有照片
+  The search index now includes shooting details, so the first launch after updating reads every photo once
+
 ## 0.1.7 - 2026-12-02
 
 ### 改进 / Changed

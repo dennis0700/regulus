@@ -205,3 +205,76 @@ private func urls(_ root: URL) throws -> [LibraryPhoto] {
     try JSONSerialization.data(withJSONObject: json).write(to: url)
     #expect(PhotoSearchIndex.load(root: root) == nil)
 }
+@Test func shootingDetailsFilterByCameraFocalLengthAndISO() {
+    let a = URL(fileURLWithPath: "/photos/a.jpg")
+    let b = URL(fileURLWithPath: "/photos/b.jpg")
+    let c = URL(fileURLWithPath: "/photos/c.jpg")
+    let photos = [a, b, c].map { LibraryPhoto(url: $0) }
+    let shots: [URL: ShotInfo] = [
+        a: ShotInfo(camera: "SONY ILCE-1", focalLength: 600, iso: 800),
+        b: ShotInfo(camera: "Canon EOS R5", focalLength: 399.6, iso: 3200),
+        c: ShotInfo(),
+    ]
+    var builder = PhotoSearchIndexBuilder()
+    for photo in photos {
+        builder.add(url: photo.url, name: photo.name, tags: PhotoTags(shot: shots[photo.url]!), info: nil,
+                    fallbackDate: nil)
+    }
+    let index = builder.build()
+    #expect(index.matching(PhotoFilter(tokens: [.camera("SONY ILCE-1")]), in: photos).map(\.url) == [a])
+    #expect(index.matching(PhotoFilter(tokens: [.focalLength(600)]), in: photos).map(\.url) == [a])
+    // 399.6 四舍五入为 400；读不到焦距的单独一项 / 399.6 rounds to 400; photos without one get their own option
+    #expect(index.matching(PhotoFilter(tokens: [.focalLength(400)]), in: photos).map(\.url) == [b])
+    #expect(index.matching(PhotoFilter(tokens: [.focalLength(nil)]), in: photos).map(\.url) == [c])
+    #expect(Set(index.options(in: photos, kind: .focalLength).map(\.token))
+        == [.focalLength(600), .focalLength(400), .focalLength(nil)])
+    // 同类「或」，不同类「且」/ OR within a kind, AND across kinds
+    let filter = PhotoFilter(tokens: [.camera("SONY ILCE-1"), .camera("Canon EOS R5"), .iso(ValueRange(lower: 3200, upper: 6400))])
+    #expect(index.matching(filter, in: photos).map(\.url) == [b])
+    #expect(index.matching(PhotoFilter(text: "canon"), in: photos).map(\.url) == [b])
+    #expect(Set(index.options(in: photos, kind: .camera).map(\.token))
+        == [.camera("SONY ILCE-1"), .camera("Canon EOS R5")])
+    #expect(index.options(in: photos, kind: .iso).map(\.token).count == 2)
+
+    let updated = index.updating(url: a, name: "a", tags: PhotoTags(shot: ShotInfo(camera: "Canon EOS R5")),
+                                 info: nil, fallbackDate: nil)
+    #expect(updated.matching(PhotoFilter(tokens: [.camera("SONY ILCE-1")]), in: photos).isEmpty)
+    #expect(updated.matching(PhotoFilter(tokens: [.focalLength(600)]), in: photos).isEmpty)
+    #expect(updated.matching(PhotoFilter(tokens: [.focalLength(nil)]), in: photos).map(\.url) == [a, c])
+}
+
+@Test func valueBandsCoverEveryValueOnce() {
+    for value in [50, 199, 200, 6400, 12800, 102400] {
+        #expect(ValueRange.isoBands.filter { $0.contains(value) }.count == 1, "\(value)")
+    }
+    #expect(ValueRange.isoBands.first?.title == "< 200")
+    #expect(ValueRange.isoBands.last?.title == "≥ 12800")
+    #expect(ValueRange(lower: 400, upper: 600).title == "400–600")
+}
+
+@Test func shotInfoRoundTripsThroughTheIndexFile() throws {
+    let tags = PhotoTags(rating: 2, shot: ShotInfo(camera: "SONY ILCE-1", focalLength: 600, iso: 800))
+    let data = try JSONEncoder().encode(tags)
+    #expect(try JSONDecoder().decode(PhotoTags.self, from: data) == tags)
+    let empty = try JSONEncoder().encode(PhotoTags(rating: 2))
+    #expect(!String(decoding: empty, as: UTF8.self).contains("shot"))
+    #expect(try JSONDecoder().decode(PhotoTags.self, from: empty) == PhotoTags(rating: 2))
+}
+
+@Test func reconcileReadsShootingDetailsFromTheFile() throws {
+    let root = try makeTempDir()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let photo = root.appendingPathComponent("a.jpg")
+    let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let destination = CGImageDestinationCreateWithURL(photo as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+    let properties: [CFString: Any] = [
+        kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "SONY", kCGImagePropertyTIFFModel: "ILCE-1"],
+        kCGImagePropertyExifDictionary: [kCGImagePropertyExifFocalLength: 600.0,
+                                         kCGImagePropertyExifISOSpeedRatings: [1600]] as [CFString: Any],
+    ]
+    CGImageDestinationAddImage(destination, context.makeImage()!, properties as CFDictionary)
+    #expect(CGImageDestinationFinalize(destination))
+    let result = PhotoSearchIndexer.reconcile(root: root, photos: try urls(root))
+    #expect(result.tags[photo.standardizedFileURL]?.shot == ShotInfo(camera: "SONY ILCE-1", focalLength: 600, iso: 1600))
+}

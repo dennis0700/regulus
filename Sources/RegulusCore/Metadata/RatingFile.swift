@@ -1,7 +1,8 @@
 import Foundation
 import ImageIO
 
-/// 照片文件里的星级、旗标、标题和拍摄日期 / The stars, flag, title and shooting date stored in a photo file.
+/// 照片文件里的星级、旗标、标题、拍摄日期和拍摄参数 / The stars, flag, title, shooting date and shooting details stored
+/// in a photo file.
 public struct PhotoTags: Sendable, Equatable {
     /// 1–5 星，未评分为 nil / 1–5 stars; nil when unrated.
     public var rating: Int?
@@ -10,12 +11,40 @@ public struct PhotoTags: Sendable, Equatable {
     public var title: String?
     /// EXIF `DateTimeOriginal` 的年月日 / Y/M/D of EXIF `DateTimeOriginal`.
     public var captureDate: DateComponents?
+    /// 相机、焦距、ISO，搜索用 / Camera, focal length and ISO, for search.
+    public var shot: ShotInfo
 
-    public init(rating: Int? = nil, flag: PhotoFlag? = nil, title: String? = nil, captureDate: DateComponents? = nil) {
+    public init(rating: Int? = nil, flag: PhotoFlag? = nil, title: String? = nil, captureDate: DateComponents? = nil,
+                shot: ShotInfo = ShotInfo()) {
         self.rating = rating
         self.flag = flag
         self.title = title
         self.captureDate = captureDate
+        self.shot = shot
+    }
+}
+
+/// 搜索用的拍摄参数，从 EXIF 读出；读不到的项为 nil / Shooting details used by search, from EXIF; nil where missing.
+public struct ShotInfo: Sendable, Equatable, Codable {
+    /// 见 `PhotoExif.cameraText` / See `PhotoExif.cameraText`.
+    public var camera: String?
+    /// 实际焦距（不是等效焦距），毫米 / The actual focal length (not the 35 mm equivalent), in millimetres.
+    public var focalLength: Double?
+    public var iso: Int?
+
+    public init(camera: String? = nil, focalLength: Double? = nil, iso: Int? = nil) {
+        self.camera = camera
+        self.focalLength = focalLength
+        self.iso = iso
+    }
+
+    public init(_ exif: PhotoExif) {
+        self.init(camera: exif.cameraText, focalLength: exif.focalLength, iso: exif.iso)
+    }
+
+    /// 四舍五入到整毫米，按焦距分档时用 / Rounded to whole millimetres, for the focal length bands.
+    public var roundedFocalLength: Int? {
+        focalLength.map { Int($0.rounded()) }
     }
 }
 
@@ -78,14 +107,16 @@ public enum RatingFile {
         let date = CGImageMetadataCopyTagMatchingImageProperty(metadata, kCGImagePropertyExifDictionary,
                                                                kCGImagePropertyExifDateTimeOriginal)
             .flatMap(CGImageMetadataTagCopyValue) as? String
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
         return PhotoTags(rating: stars.flatMap { range.contains($0) ? $0 : nil }, flag: flag,
                          title: XMPPacket.altText(metadata, "dc:title"),
-                         captureDate: date.flatMap { MediaScanner.parseExifDate($0) })
+                         captureDate: date.flatMap { MediaScanner.parseExifDate($0) },
+                         shot: ShotInfo(PhotoExif(properties: properties)))
     }
 
-    /// 并行读取多张照片（每张约 3ms，单线程读几千张会很慢）；结果只含有星级、旗标、标题或拍摄日期的照片
+    /// 并行读取多张照片（每张约 3ms，单线程读几千张会很慢）；结果只含有星级、旗标、标题、拍摄日期或拍摄参数的照片
     /// Read many photos in parallel (about 3 ms each, too slow for thousands on one thread); only photos with stars,
-    /// a flag, a title or a shooting date are in the result.
+    /// a flag, a title, a shooting date or shooting details are in the result.
     ///
     /// # Examples
     /// ```

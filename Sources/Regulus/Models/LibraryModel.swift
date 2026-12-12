@@ -135,6 +135,9 @@ final class LibraryModel {
     @ObservationIgnored var indexSaveTask: Task<Void, Never>?
     /// EXIF 拍摄日期（年月日），没有的照片不在里面 / EXIF shooting date (y/m/d); photos without one are absent.
     var captureDates: [URL: DateComponents] = [:]
+    /// EXIF 里的相机、焦距、ISO，搜索用；读不到的照片不在里面 / Camera, focal length and ISO from EXIF, for search;
+    /// photos without any are absent.
+    @ObservationIgnored var shotInfos: [URL: ShotInfo] = [:]
     /// 写照片文件（评分、旗标、鸟种信息）按顺序排队，同一个文件不会被同时写
     /// Writes into photo files (ratings, flags, species info) are queued so one file is never written twice at once.
     @ObservationIgnored var fileWrites: Task<Void, Never>?

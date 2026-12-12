@@ -22,6 +22,7 @@ extension LibraryModel {
             userRatings = [:]
             titles = [:]
             captureDates = [:]
+            shotInfos = [:]
             indexEntries = [:]
             searchIndex = nil
             isLoading = false
@@ -54,12 +55,13 @@ extension LibraryModel {
                 }.value
                 guard current == generation else { return }
                 var ratings: [URL: Int] = [:], flagged: [URL: PhotoFlag] = [:], named: [URL: String] = [:]
-                var dates: [URL: DateComponents] = [:]
+                var dates: [URL: DateComponents] = [:], shots: [URL: ShotInfo] = [:]
                 for (url, tag) in reconciled.tags {
                     ratings[url] = tag.rating
                     flagged[url] = tag.flag
                     named[url] = tag.title
                     dates[url] = tag.captureDate
+                    if tag.shot != ShotInfo() { shots[url] = tag.shot }
                 }
                 // 还在排队写入的评分和旗标以设置的值为准，否则会一张张跳回旧值；评分会覆盖排除，排除会清掉星级
                 // ratings and flags still queued for writing keep the value set, otherwise they flip back photo by
@@ -76,6 +78,7 @@ extension LibraryModel {
                 flags = flagged
                 titles = named
                 captureDates = dates
+                shotInfos = shots
                 indexEntries = Dictionary(reconciled.entries.map { ($0.path, $0) },
                                           uniquingKeysWith: { first, _ in first })
                 // 内存索引用加载收尾时的最新界面状态，覆盖加载期间发生的写入 / build the in-memory index from the
@@ -83,7 +86,8 @@ extension LibraryModel {
                 var finalTags: [URL: PhotoTags] = [:]
                 for photo in scanned.photos {
                     finalTags[photo.url] = PhotoTags(rating: userRatings[photo.url], flag: flags[photo.url],
-                                                     title: titles[photo.url], captureDate: captureDates[photo.url])
+                                                     title: titles[photo.url], captureDate: captureDates[photo.url],
+                                                     shot: shotInfos[photo.url] ?? ShotInfo())
                 }
                 let built = await Task.detached(priority: .userInitiated) {
                     Self.makeSearchIndex(photos: scanned.photos, tags: finalTags, table: table)
@@ -130,7 +134,7 @@ extension LibraryModel {
         guard !urls.isEmpty else { return }
         let updates = urls.map { url in
             let tags = PhotoTags(rating: userRatings[url], flag: flags[url], title: titles[url],
-                                 captureDate: captureDates[url])
+                                 captureDate: captureDates[url], shot: shotInfos[url] ?? ShotInfo())
             return PhotoIndexUpdate(url: url, name: url.deletingPathExtension().lastPathComponent, tags: tags,
                                     info: tags.title.flatMap { speciesTable?.info(named: $0) },
                                     fallbackDate: searchIndex?.facts[url]?.day)
@@ -162,7 +166,8 @@ extension LibraryModel {
         var tags: [URL: PhotoTags] = [:]
         for photo in photos {
             tags[photo.url] = PhotoTags(rating: userRatings[photo.url], flag: flags[photo.url],
-                                        title: titles[photo.url], captureDate: captureDates[photo.url])
+                                        title: titles[photo.url], captureDate: captureDates[photo.url],
+                                        shot: shotInfos[photo.url] ?? ShotInfo())
         }
         let table = speciesTable
         let current = generation

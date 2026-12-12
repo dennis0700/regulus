@@ -137,6 +137,50 @@ public struct DateSpan: Hashable, Sendable {
     }
 }
 
+/// ISO 的一档：含下限、不含上限；lower 为 nil 表示不设下限，upper 为 nil 表示不设上限
+/// One ISO band: lower included, upper excluded; a nil lower or upper means unbounded on that side.
+///
+/// # Examples
+/// ```
+/// ValueRange(lower: 400, upper: 600).contains(600)   // false
+/// ValueRange.isoBands.first { $0.contains(800) }?.title   // "800–1600"
+/// ```
+public struct ValueRange: Hashable, Sendable {
+    public let lower: Int?
+    public let upper: Int?
+
+    public init(lower: Int?, upper: Int?) {
+        self.lower = lower
+        self.upper = upper
+    }
+
+    public func contains(_ value: Int) -> Bool {
+        (lower.map { value >= $0 } ?? true) && (upper.map { value < $0 } ?? true)
+    }
+
+    /// ISO 分档，每档翻一倍 / ISO bands, doubling each step.
+    public static let isoBands = bands([200, 400, 800, 1600, 3200, 6400, 12800])
+
+    /// 由各档的分界点分出相邻不重叠的档：第一档无下限，最后一档无上限
+    /// Adjacent, non-overlapping bands from their boundaries: the first has no lower bound, the last no upper.
+    private static func bands(_ edges: [Int]) -> [ValueRange] {
+        var result = [ValueRange(lower: nil, upper: edges[0])]
+        for (lower, upper) in zip(edges, edges.dropFirst()) { result.append(ValueRange(lower: lower, upper: upper)) }
+        result.append(ValueRange(lower: edges[edges.count - 1], upper: nil))
+        return result
+    }
+
+    /// 显示用，不带单位："< 24"、"400–600"、"≥ 800" / For display, without a unit.
+    public var title: String {
+        switch (lower, upper) {
+        case let (nil, upper?): "< \(upper)"
+        case let (lower?, nil): "≥ \(lower)"
+        case let (lower?, upper?): "\(lower)–\(upper)"
+        case (nil, nil): "*"
+        }
+    }
+}
+
 /// 搜索栏里的一个标签 / One token in the search field.
 public enum SearchToken: Hashable, Sendable, Identifiable {
     /// 照片标题里的中文鸟名 / The Chinese species name in the photo title.
@@ -147,6 +191,12 @@ public enum SearchToken: Hashable, Sendable, Identifiable {
     case iucn(String)
     /// 罕见度档位，如「罕见」/ Rarity tier, e.g. 罕见.
     case rarity(String)
+    /// 相机名，见 `ShotInfo.camera` / Camera name, see `ShotInfo.camera`.
+    case camera(String)
+    /// 实际焦距（毫米，四舍五入到整数）；nil 是读不到焦距的照片 / The actual focal length, rounded to whole millimetres;
+    /// nil for photos without one.
+    case focalLength(Int?)
+    case iso(ValueRange)
 
     public var id: Self { self }
 
@@ -158,7 +208,7 @@ public enum SearchToken: Hashable, Sendable, Identifiable {
 
     /// 同一类的标签之间是「或」，不同类之间是「且」；鸟种和目科属算同一类
     /// Tokens of one kind are OR-ed and different kinds AND-ed; species and taxa count as one kind.
-    enum Kind: CaseIterable { case bird, date, iucn, rarity }
+    enum Kind: CaseIterable { case bird, date, iucn, rarity, camera, focalLength, iso }
 
     var kind: Kind {
         switch self {
@@ -166,6 +216,9 @@ public enum SearchToken: Hashable, Sendable, Identifiable {
         case .date: .date
         case .iucn: .iucn
         case .rarity: .rarity
+        case .camera: .camera
+        case .focalLength: .focalLength
+        case .iso: .iso
         }
     }
 
@@ -176,6 +229,9 @@ public enum SearchToken: Hashable, Sendable, Identifiable {
         case let .date(span): photo.day.map(span.contains) ?? false
         case let .iucn(code): photo.info?.iucn == code
         case let .rarity(tier): photo.info?.rarityTier == tier
+        case let .camera(name): photo.shot.camera == name
+        case let .focalLength(value): photo.shot.roundedFocalLength == value
+        case let .iso(range): photo.shot.iso.map(range.contains) ?? false
         }
     }
 }
@@ -190,12 +246,15 @@ public struct PhotoFacts: Sendable {
     public let info: SpeciesInfo?
     /// 拍摄日期（年月日）/ Shooting date (y/m/d).
     public let day: DateComponents?
+    /// 相机、焦距、ISO / Camera, focal length and ISO.
+    public let shot: ShotInfo
 
-    public init(name: String, title: String?, info: SpeciesInfo?, day: DateComponents?) {
+    public init(name: String, title: String?, info: SpeciesInfo?, day: DateComponents?, shot: ShotInfo = ShotInfo()) {
         self.name = name
         self.title = title
         self.info = info
         self.day = day
+        self.shot = shot
     }
 }
 
@@ -244,6 +303,7 @@ public struct PhotoFilter: Sendable {
             .contains(where: { !$0.isEmpty && $0.localizedCaseInsensitiveContains(text) }) {
             return true
         }
+        if let camera = photo.shot.camera, camera.localizedCaseInsensitiveContains(text) { return true }
         if let textSpan, let day = photo.day { return textSpan.contains(day) }
         return false
     }

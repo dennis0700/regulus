@@ -267,6 +267,9 @@
         }
       }
     },
+    "ISO" : {
+      "shouldTranslate" : false
+    },
     "IUCN 等级" : {
       "localizations" : {
         "en" : {
@@ -681,6 +684,16 @@
         }
       }
     },
+    "信息" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
+          }
+        }
+      }
+    },
     "倍速" : {
       "localizations" : {
         "en" : {
@@ -717,6 +730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop (⌘.)"
+          }
+        }
+      }
+    },
+    "光圈" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperture"
           }
         }
       }
@@ -1081,6 +1104,16 @@
         }
       }
     },
+    "大小" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
     "失败的文件" : {
       "localizations" : {
         "en" : {
@@ -1359,6 +1392,16 @@
         }
       }
     },
+    "尺寸" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensions"
+          }
+        }
+      }
+    },
     "属" : {
       "localizations" : {
         "en" : {
@@ -1527,6 +1570,16 @@
         }
       }
     },
+    "当前视图里的照片没有这项拍摄信息" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos in this view have this shooting detail"
+          }
+        }
+      }
+    },
     "当前：%@" : {
       "localizations" : {
         "en" : {
@@ -1553,6 +1606,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forward 10 seconds (L)"
+          }
+        }
+      }
+    },
+    "快门" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shutter"
           }
         }
       }
@@ -1677,6 +1740,16 @@
         }
       }
     },
+    "拍摄时间" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date Taken"
+          }
+        }
+      }
+    },
     "拷贝" : {
       "localizations" : {
         "en" : {
@@ -1693,6 +1766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press 1–5 to rate the selected photos (written to the files), 0 to clear the rating"
+          }
+        }
+      }
+    },
+    "按拍摄日期、相机、焦距、ISO 搜索（⌘F）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by date taken, camera, focal length or ISO (⌘F)"
           }
         }
       }
@@ -1805,6 +1888,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data Deficient"
+          }
+        }
+      }
+    },
+    "文件" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
           }
         }
       }
@@ -1997,6 +2090,16 @@
         }
       }
     },
+    "显示直方图和拍摄信息（⌥⌘I）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Histogram and Shooting Info (⌥⌘I)"
+          }
+        }
+      }
+    },
     "暂停" : {
       "localizations" : {
         "en" : {
@@ -2013,6 +2116,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause (Space)"
+          }
+        }
+      }
+    },
+    "曝光补偿" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exposure Comp."
           }
         }
       }
@@ -2727,6 +2840,16 @@
         }
       }
     },
+    "焦距" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focal Length"
+          }
+        }
+      }
+    },
     "照片" : {
       "localizations" : {
         "en" : {
@@ -2777,6 +2900,16 @@
         }
       }
     },
+    "直方图" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histogram"
+          }
+        }
+      }
+    },
     "相机" : {
       "localizations" : {
         "en" : {
@@ -2793,6 +2926,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera (PTP)"
+          }
+        }
+      }
+    },
+    "相机型号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera model"
           }
         }
       }
@@ -3291,6 +3434,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Extinct in the Wild"
+          }
+        }
+      }
+    },
+    "镜头" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lens"
+          }
+        }
+      }
+    },
+    "隐藏信息（⌥⌘I）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Info (⌥⌘I)"
           }
         }
       }
